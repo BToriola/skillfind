@@ -5,22 +5,23 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { saveFreelancer, getUserFreelancerProfile } from "@/utils/storage";
 import { supabase } from "@/utils/supabase";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { PiArrowRight, PiCheckCircle, PiCircleNotch, PiHandWaving } from "react-icons/pi";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import AIBioGenerator from "@/components/AIBioGenerator";
 import AIPriceSuggester from "@/components/AIPriceSuggester";
 import PricingFields from "@/components/PricingFields";
+import AuthShell, { AuthStatus } from "@/components/AuthShell";
+import Logo from "@/components/Logo";
 
 import { CATEGORIES, NIGERIAN_STATES } from "@/constants";
 import { parseNairaAmount, toPricingPayload } from "@/utils/helpers";
+import { inputClass, inputErrorClass, buttonPrimary, cardClass, hintClass, labelClass, pageClass } from "@/styles/ui";
 
-const inputClass = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition appearance-none resize-none";
-const inputError = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-red-400 rounded-xl outline-none placeholder:text-gray-300 transition appearance-none resize-none";
 
 // Slides the message in/out rather than having it pop the layout instantly —
 // used under every validated field below.
-function FieldError({ message }: { message?: string }) {
+function FieldError({ id, message }: { id: string; message?: string }) {
   return (
     <AnimatePresence>
       {message && (
@@ -29,7 +30,9 @@ function FieldError({ message }: { message?: string }) {
           animate={{ opacity: 1, height: "auto" }}
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: 0.15 }}
-          className="text-xs text-red-500 overflow-hidden block"
+          id={id}
+          role="alert"
+          className="text-xs text-red-600 overflow-hidden block"
         >
           {message}
         </motion.span>
@@ -136,9 +139,9 @@ function RegisterContent() {
 
   if (loading || checkingProfile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-slate-500 text-sm">Loading...</p>
-      </div>
+      <AuthShell>
+        <AuthStatus icon={<PiCircleNotch size={24} className="animate-spin" />} title="Loading…" />
+      </AuthShell>
     );
   }
 
@@ -146,145 +149,144 @@ function RegisterContent() {
 
   if (alreadyListed) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="bg-white rounded-2xl p-12 text-center max-w-sm w-full">
-          <div className="text-5xl mb-4">👋</div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">You&apos;re already listed!</h2>
+      <AuthShell>
+        <AuthStatus icon={<PiHandWaving size={26} />} title="You're already listed">
           <p className="text-sm text-slate-500 mb-6">You already have a profile on SkillFind.</p>
-          <button onClick={() => router.push("/")}
-            className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2">
-            View Directory <ArrowRight size={16} />
-          </button>
-        </div>
-      </div>
+        </AuthStatus>
+        <button onClick={() => router.push("/")} className={`${buttonPrimary} w-full`}>
+          View the directory <PiArrowRight size={16} aria-hidden="true" />
+        </button>
+      </AuthShell>
     );
   }
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="bg-white rounded-2xl p-12 text-center max-w-sm w-full">
-          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">✓</div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Profile Created!</h2>
+      <AuthShell>
+        <AuthStatus icon={<PiCheckCircle size={26} className="text-brand" />} title="Profile created">
           <p className="text-sm text-slate-500">
             One last step — let&apos;s add your first project. It&apos;s what makes clients choose you.
           </p>
-        </div>
-      </div>
+        </AuthStatus>
+      </AuthShell>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row">
+  // Props for a validated field: red border, and the error wired to the
+  // input so a screen reader reads it out when the field is focused.
+  const field = (name: keyof typeof errors) => ({
+    id: name,
+    "aria-invalid": !!errors[name] || undefined,
+    "aria-describedby": errors[name] ? `${name}-error` : undefined,
+    className: errors[name] ? inputErrorClass : inputClass,
+  });
 
-      {/* Left Panel */}
-      <div className="lg:w-96 lg:min-w-96 bg-green-950 px-10 py-12 flex flex-col justify-between lg:sticky lg:top-0 lg:h-screen">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-green-500 rounded-xl flex items-center justify-center text-white font-bold text-lg">S</div>
-          <span className="text-white font-bold text-xl">SkillFind</span>
-        </div>
+  return (
+    <div className={`${pageClass} flex flex-col lg:flex-row`}>
+
+      {/* Left panel — ink, the same dark used for the homepage banners, with
+          the marigold stroke under the second line echoing the homepage
+          headline. Sticky on desktop so the pitch stays beside a long form. */}
+      <aside className="lg:w-96 lg:min-w-96 bg-ink text-paper px-8 sm:px-10 py-8 lg:py-12 flex flex-col gap-10 lg:justify-between lg:sticky lg:top-0 lg:h-screen">
+        <Logo tone="light" />
         <div>
-          <h1 className="text-4xl font-extrabold text-white leading-tight mb-4">
+          <h1 className="font-bricolage text-4xl font-extrabold leading-[1.08] tracking-tight mb-4">
             Your skills.<br />
-            <span className="text-green-400">Nigeria&apos;s stage.</span>
+            <span className="brush-underline">Nigeria&apos;s stage.</span>
           </h1>
-          <p className="text-green-200/60 text-sm leading-relaxed">
-            Join thousands of professionals getting discovered by clients across Nigeria every day.
+          <p className="text-paper/60 text-sm leading-relaxed">
+            Clients search by skill and area, find your profile, and message you
+            directly on WhatsApp. No bidding, no middleman.
           </p>
         </div>
-        <div className="flex items-center gap-6">
-          <div>
-            <p className="text-white font-bold text-xl">2,400+</p>
-            <p className="text-green-200/50 text-xs uppercase tracking-wide">Freelancers</p>
-          </div>
-          <div className="w-px h-8 bg-white/10" />
-          <div>
-            <p className="text-white font-bold text-xl">36</p>
-            <p className="text-green-200/50 text-xs uppercase tracking-wide">States</p>
-          </div>
-          <div className="w-px h-8 bg-white/10" />
-          <div>
-            <p className="text-white font-bold text-xl">Free</p>
-            <p className="text-green-200/50 text-xs uppercase tracking-wide">Always</p>
-          </div>
-        </div>
-        <span className="text-3xl">🇳🇬</span>
-      </div>
+        {/* Was "2,400+ Freelancers" — a hardcoded figure about 90x the real
+            count, shown one click away from a homepage that states the true
+            number. Replaced with claims that are true for every listing. */}
+        <dl className="hidden sm:grid grid-cols-3 gap-4">
+          {[
+            { value: "₦0", label: "Commission" },
+            { value: "36", label: "States + FCT" },
+            { value: "Free", label: "Always" },
+          ].map(s => (
+            <div key={s.label} className="border-l border-paper/15 pl-3 flex flex-col-reverse">
+              <dt className="text-paper/50 text-xs mt-0.5">{s.label}</dt>
+              <dd className="font-bricolage font-bold text-xl text-paper">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
 
-      {/* Right Panel */}
-      <div className="flex-1 overflow-y-auto px-6 py-10 flex justify-center">
+      {/* Form */}
+      <main className="flex-1 px-5 sm:px-8 py-10 flex justify-center">
         <div className="w-full max-w-xl">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-slate-900 mb-1">Create your profile</h2>
-            <p className="text-sm text-slate-500">Takes less than 2 minutes</p>
+            <h2 className="font-bricolage text-2xl font-bold text-ink tracking-tight mb-1">Create your profile</h2>
+            <p className="text-sm text-slate-500">Takes about 2 minutes</p>
           </div>
 
           {isWelcome && (
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-2 flex gap-3 items-start">
-              <span className="text-2xl">🎉</span>
-              <div>
-                <p className="text-sm font-semibold text-green-800 mb-0.5">
-                  You&apos;re 1 step away from getting discovered!
-                </p>
-                <p className="text-sm text-green-700">
-                  Fill in your details below — it takes about 2 minutes. Once done, clients across Nigeria can find and contact you instantly.
-                </p>
-              </div>
+            <div className={`${cardClass} border-l-4 border-l-sun p-4 mb-6`}>
+              <p className="text-sm font-semibold text-ink mb-0.5">
+                You&apos;re one step away from being found
+              </p>
+              <p className="text-sm text-slate-600">
+                Fill in your details below. Once you&apos;re done, clients across Nigeria can find you and contact you directly.
+              </p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit} className={`${cardClass} p-6 sm:p-8 flex flex-col gap-5`}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-gray-700">Full Name</label>
-                <input name="name" value={form.name} onChange={handleChange} placeholder="e.g. Chidi Okeke" className={errors.name ? inputError : inputClass} />
-                <FieldError message={errors.name} />
+                <label htmlFor="name" className={labelClass}>Full name</label>
+                <input name="name" value={form.name} onChange={handleChange} placeholder="e.g. Chidi Okeke" autoComplete="name" {...field("name")} />
+                <FieldError id="name-error" message={errors.name} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-gray-700">Skill Title</label>
+                <label htmlFor="skill" className={labelClass}>Skill title</label>
                 <input
                   name="skill"
                   value={form.skill}
                   onChange={handleChange}
                   maxLength={60}
                   placeholder="e.g. Graphic Designer"
-                  className={errors.skill ? inputError : inputClass}
+                  {...field("skill")}
                 />
-                <p className="text-xs text-slate-400">One short title — save the details for your bio below</p>
-                <FieldError message={errors.skill} />
+                <p className={hintClass}>One short title — save the details for your bio below</p>
+                <FieldError id="skill-error" message={errors.skill} />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-gray-700">Category</label>
-                <select name="category" value={form.category} onChange={handleChange} className={errors.category ? inputError : inputClass}>
+                <label htmlFor="category" className={labelClass}>Category</label>
+                <select name="category" value={form.category} onChange={handleChange} {...field("category")}>
                   <option value="">Select category</option>
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
-                <FieldError message={errors.category} />
+                <FieldError id="category-error" message={errors.category} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-gray-700">State</label>
-                <select name="state" value={form.state} onChange={handleChange} className={errors.state ? inputError : inputClass}>
+                <label htmlFor="state" className={labelClass}>State</label>
+                <select name="state" value={form.state} onChange={handleChange} {...field("state")}>
                   <option value="">Select state</option>
                   {NIGERIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <FieldError message={errors.state} />
+                <FieldError id="state-error" message={errors.state} />
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">City / Area</label>
+              <label htmlFor="city" className={labelClass}>City / area</label>
               <input
                 name="city"
                 value={form.city}
                 onChange={handleChange}
                 placeholder="e.g. Bodija, Ibadan"
-                className={errors.city ? inputError : inputClass}
+                {...field("city")}
               />
-              <p className="text-xs text-slate-400">Helps clients nearby find and choose you first</p>
-              <FieldError message={errors.city} />
+              <p className={hintClass}>Helps clients nearby find and choose you first</p>
+              <FieldError id="city-error" message={errors.city} />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -300,9 +302,9 @@ function RegisterContent() {
                 onChange={handleChange}
                 rows={3}
                 placeholder="Describe your experience and what makes you unique..."
-                className={errors.bio ? inputError : inputClass}
+                {...field("bio")}
               />
-              <FieldError message={errors.bio} />
+              <FieldError id="bio-error" message={errors.bio} />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -321,36 +323,23 @@ function RegisterContent() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">WhatsApp Number</label>
-              <input name="whatsapp" value={form.whatsapp} onChange={handleChange} placeholder="e.g. 08012345678" className={errors.whatsapp ? inputError : inputClass} />
-              <FieldError message={errors.whatsapp} />
+              <label htmlFor="whatsapp" className={labelClass}>WhatsApp number</label>
+              <input name="whatsapp" value={form.whatsapp} onChange={handleChange} placeholder="e.g. 08012345678" inputMode="tel" autoComplete="tel" {...field("whatsapp")} />
+              <FieldError id="whatsapp-error" message={errors.whatsapp} />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-gray-700">
-                Portfolio / Website <span className="text-gray-400 font-normal">(Optional)</span>
+              <label htmlFor="portfolio" className={labelClass}>
+                Website <span className="text-slate-500 font-normal">(optional)</span>
               </label>
-              <input name="portfolio" value={form.portfolio} onChange={handleChange} placeholder="https://yourportfolio.com" className={inputClass} />
+              <input id="portfolio" name="portfolio" value={form.portfolio} onChange={handleChange} placeholder="https://yourwebsite.com" inputMode="url" className={inputClass} />
+              <p className={hintClass}>You&apos;ll add photos of your work on the next screen</p>
             </div>
 
-
-
-            <button type="submit" disabled={saving}
-              className="mt-2 w-full py-3.5 bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-2">
-              {saving ? (
-                <span className="flex items-center gap-2">
-                  <motion.span
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                    className="inline-block"
-                  >
-                    <Loader2 size={16} />
-                  </motion.span>
-                  Saving...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">Create Profile & Join SkillFind <ArrowRight size={18} /></span>
-              )}
+            <button type="submit" disabled={saving} className={`${buttonPrimary} w-full h-12 mt-2`}>
+              {saving
+                ? <><PiCircleNotch size={16} className="animate-spin" aria-hidden="true" /> Saving…</>
+                : <>Create my profile <PiArrowRight size={16} aria-hidden="true" /></>}
             </button>
 
             <p className="text-center text-xs text-slate-500">
@@ -358,7 +347,7 @@ function RegisterContent() {
             </p>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -366,9 +355,9 @@ function RegisterContent() {
 export default function RegisterPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-slate-500 text-sm">Loading...</p>
-      </div>
+      <AuthShell>
+        <AuthStatus icon={<PiCircleNotch size={24} className="animate-spin" />} title="Loading…" />
+      </AuthShell>
     }>
       <RegisterContent />
     </Suspense>

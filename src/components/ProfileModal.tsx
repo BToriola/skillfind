@@ -274,7 +274,7 @@ export default function ProfileModal({ freelancer, onClose }: ProfileModalProps)
                         <div>
                           {/* Reviewers stay anonymous — showing the email
                               local-part here exposed their address publicly. */}
-                          <p className="text-xs font-semibold text-slate-700">Verified Client</p>
+                          <p className="text-xs font-semibold text-slate-700">Client</p>
                           <StarRating rating={review.rating} readonly />
                         </div>
                         <span className="text-xs text-slate-500">

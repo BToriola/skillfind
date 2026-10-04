@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-import { Star } from "lucide-react";
+import { PiStar, PiStarFill } from "react-icons/pi";
 
 interface StarRatingProps {
   rating: number;
@@ -10,30 +10,41 @@ interface StarRatingProps {
   size?: number;
 }
 
+// Filled stars use the marigold accent (sun) so ratings read as part of the
+// brand rather than a stock yellow. Empty stars are an outline, not a pale
+// fill, so "no reviews yet" doesn't look like a broken image.
 export default function StarRating({ rating, onRate, readonly = false, size }: StarRatingProps) {
   const [hovered, setHovered] = useState(0);
+  const iconSize = size || (readonly ? 14 : 20);
+  const shown = hovered || rating;
+
   return (
-    <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map(star => (
-        <button
-          key={star}
-          type="button"
-          disabled={readonly}
-          onClick={() => onRate?.(star)}
-          onMouseEnter={() => !readonly && setHovered(star)}
-          onMouseLeave={() => !readonly && setHovered(0)}
-          className={`transition ${readonly ? "cursor-default" : "cursor-pointer"} bg-transparent border-none p-0`}
-        >
-          <Star
-            size={size || (readonly ? 14 : 20)}
-            className={`${
-              star <= (hovered || rating)
-                ? "text-yellow-400 fill-yellow-400"
-                : "text-slate-200 fill-transparent"
-            } transition-colors`}
-          />
-        </button>
-      ))}
+    <div
+      className="flex gap-0.5"
+      // Read-only stars are one image to a screen reader ("4 out of 5"), not
+      // five disabled buttons announced one by one.
+      {...(readonly ? { role: "img", "aria-label": `${rating} out of 5 stars` } : { role: "group", "aria-label": "Your rating" })}
+    >
+      {[1, 2, 3, 4, 5].map(star => {
+        const filled = star <= shown;
+        const Icon = filled ? PiStarFill : PiStar;
+        return (
+          <button
+            key={star}
+            type="button"
+            disabled={readonly}
+            onClick={() => onRate?.(star)}
+            onMouseEnter={() => !readonly && setHovered(star)}
+            onMouseLeave={() => !readonly && setHovered(0)}
+            aria-label={readonly ? undefined : `${star} star${star === 1 ? "" : "s"}`}
+            aria-pressed={readonly ? undefined : star === rating}
+            aria-hidden={readonly ? true : undefined}
+            className={`transition-colors ${readonly ? "cursor-default" : "cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-brand"} bg-transparent border-none p-0`}
+          >
+            <Icon size={iconSize} className={filled ? "text-sun" : "text-slate-300"} />
+          </button>
+        );
+      })}
     </div>
   );
 }

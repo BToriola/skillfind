@@ -36,10 +36,11 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700">
-          How do you charge? <span className="text-gray-400 font-normal">(Optional)</span>
+        <label htmlFor="rate_type" className="text-sm font-medium text-ink">
+          How do you charge? <span className="text-slate-500 font-normal">(Optional)</span>
         </label>
         <select
+          id="rate_type"
           name="rate_type"
           value={value.rate_type}
           onChange={e =>
@@ -70,8 +71,9 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
           >
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-slate-600">From (₦)</label>
+                <label htmlFor="rate_min" className="text-xs font-medium text-slate-600">From (₦)</label>
                 <input
+                  id="rate_min"
                   name="rate_min"
                   value={value.rate_min}
                   onChange={e => set({ rate_min: e.target.value })}
@@ -81,10 +83,11 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-slate-600">
-                  To (₦) <span className="text-gray-400 font-normal">optional</span>
+                <label htmlFor="rate_max" className="text-xs font-medium text-slate-600">
+                  To (₦) <span className="text-slate-500 font-normal">optional</span>
                 </label>
                 <input
+                  id="rate_max"
                   name="rate_max"
                   value={value.rate_max}
                   onChange={e => set({ rate_max: e.target.value })}
@@ -94,7 +97,7 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
                 />
               </div>
             </div>
-            <p className="text-xs text-slate-400 mt-1.5">
+            <p className="text-xs text-slate-500 mt-1.5">
               Leave &ldquo;To&rdquo; blank if you charge a single flat rate
             </p>
           </motion.div>
@@ -108,9 +111,9 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className="text-xs text-slate-400 overflow-hidden"
+            className="text-xs text-slate-500 overflow-hidden"
           >
-            Your listing will show <span className="font-semibold text-slate-500">Negotiable</span> —
+            Your listing will show <span className="font-semibold text-ink">Negotiable</span> —
             clients will message you for a quote.
           </motion.p>
         )}
@@ -123,7 +126,7 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.15 }}
-            className="text-xs text-red-500 overflow-hidden block"
+            className="text-xs text-red-600 overflow-hidden block"
           >
             {error}
           </motion.span>

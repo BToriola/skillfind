@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Briefcase, ImagePlus, Loader2, Pencil, Sparkles, X } from "lucide-react";
+import { PiArrowUpRight, PiBriefcase, PiCircleNotch, PiImage, PiPencilSimple, PiPencilSimpleLine, PiPlus, PiTrash, PiX } from "react-icons/pi";
 import toast from "react-hot-toast";
 import { supabase } from "@/utils/supabase";
 import { safeExternalUrl } from "@/utils/helpers";
 import { PortfolioItem } from "@/types";
+import { inputClass, buttonAi, buttonPrimary, buttonSecondary, cardClass, insetClass } from "@/styles/ui";
 
 type Props = {
   freelancerId: string;
@@ -317,24 +318,22 @@ export default function PortfolioSection({
     await fetchItems();
   }
 
-  const inputClass = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition resize-none";
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-6">
+    <div className={`${cardClass} p-6`}>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h2 className="font-bricolage font-bold text-slate-900">Portfolio</h2>
-          <p className="text-xs text-slate-400 mt-0.5">Real work speaks louder than words</p>
+          <h2 className="font-bricolage font-bold text-lg text-ink">Portfolio</h2>
+          <p className="text-xs text-slate-500 mt-0.5">Real work speaks louder than words</p>
         </div>
         {canEdit && (items.length < 6 || showForm) && (
-          <motion.button
-            whileTap={{ scale: 0.95 }}
+          <button
             type="button"
             onClick={() => (showForm ? closeForm() : openAddForm())}
-            className="text-sm font-semibold text-green-600 hover:text-green-700 bg-green-50 hover:bg-green-100 px-4 py-2 rounded-xl transition cursor-pointer border-none"
+            className={`${buttonSecondary} h-9 px-3.5`}
           >
-            {showForm ? "Cancel" : "+ Add Project"}
-          </motion.button>
+            {showForm ? "Cancel" : <><PiPlus size={15} aria-hidden="true" /> Add project</>}
+          </button>
         )}
       </div>
 
@@ -349,9 +348,9 @@ export default function PortfolioSection({
             onSubmit={handleSubmit}
             className="overflow-hidden"
           >
-            <div className="bg-slate-50 rounded-2xl p-5 mb-5 flex flex-col gap-4">
-              <p className="text-sm font-semibold text-slate-700">
-                {editingId ? "Edit Project" : "Add a Project"}
+            <div className={`${insetClass} p-5 mb-5 flex flex-col gap-4`}>
+              <p className="text-sm font-semibold text-ink">
+                {editingId ? "Edit project" : "Add a project"}
               </p>
 
               {/* Image Upload */}
@@ -365,14 +364,15 @@ export default function PortfolioSection({
                     <img
                       src={displayImage}
                       alt="Preview"
-                      className="w-full h-40 object-cover rounded-xl border border-gray-200"
+                      className="w-full h-40 object-cover rounded-xl border border-line"
                     />
                     <button
                       type="button"
                       onClick={() => { setPreview(null); setExistingImageUrl(null); }}
-                      className="absolute top-2 right-2 w-7 h-7 bg-white rounded-lg shadow flex items-center justify-center text-slate-500 hover:text-red-500 text-xs cursor-pointer border-none"
+                      aria-label="Remove image"
+                      className="absolute top-2 right-2 w-8 h-8 bg-white border border-line rounded-lg flex items-center justify-center text-slate-600 hover:text-red-600 hover:border-red-300 cursor-pointer transition-colors"
                     >
-                      ✕
+                      <PiX size={15} />
                     </button>
                   </div>
                 ) : (
@@ -383,21 +383,22 @@ export default function PortfolioSection({
                     onDrop={handleDrop}
                     className={`flex flex-col items-center justify-center h-32 border-2 border-dashed rounded-xl cursor-pointer transition ${
                       isDragging
-                        ? "border-green-500 bg-green-50"
-                        : "border-gray-200 hover:border-green-300 hover:bg-green-50"
+                        ? "border-ink bg-white"
+                        : "border-line bg-white hover:border-slate-400"
                     }`}
                   >
                     {/* Children ignore pointer events so dragging across them
                         doesn't thrash the dragenter/dragleave pair. */}
                     <div className="flex flex-col items-center pointer-events-none">
-                      <ImagePlus
-                        className={`mb-1 transition-colors ${isDragging ? "text-green-500" : "text-slate-300"}`}
+                      <PiImage
+                        className={`mb-1 transition-colors ${isDragging ? "text-ink" : "text-slate-400"}`}
                         size={28}
+                        aria-hidden="true"
                       />
-                      <span className={`text-xs ${isDragging ? "text-green-600 font-medium" : "text-slate-400"}`}>
+                      <span className={`text-xs ${isDragging ? "text-ink font-medium" : "text-slate-500"}`}>
                         {isDragging ? "Drop your image here" : "Click to upload or drag an image here"}
                       </span>
-                      <span className="text-xs text-slate-300 mt-0.5">JPG, PNG or WebP · Max 3MB</span>
+                      <span className="text-xs text-slate-400 mt-0.5">JPG, PNG or WebP · Max 3MB</span>
                     </div>
                     <input
                       type="file"
@@ -427,29 +428,18 @@ export default function PortfolioSection({
                     What did you build and what was the result?{" "}
                     <span className="text-slate-400">(Optional)</span>
                   </label>
-                  <motion.button
+                  <button
                     type="button"
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
                     onClick={handleGenerateDescription}
                     disabled={generatingDescription}
-                    className="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-purple-600 hover:text-purple-700 disabled:opacity-60 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition cursor-pointer border-none"
+                    className={`${buttonAi} shrink-0`}
                   >
                     {generatingDescription ? (
-                      <>
-                        <motion.span
-                          animate={{ rotate: 360 }}
-                          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                          className="inline-block"
-                        >
-                          <Loader2 size={14} />
-                        </motion.span>
-                        Writing...
-                      </>
+                      <><PiCircleNotch size={14} className="animate-spin" aria-hidden="true" /> Writing…</>
                     ) : (
-                      <><Sparkles size={14} /> Write with AI</>
+                      <><PiPencilSimpleLine size={14} className="text-sun" aria-hidden="true" /> Write with AI</>
                     )}
-                  </motion.button>
+                  </button>
                 </div>
                 <textarea
                   value={form.description}
@@ -458,7 +448,7 @@ export default function PortfolioSection({
                   placeholder="e.g. Built a full e-commerce store with payment integration. Client saw 40% increase in online sales within the first month."
                   className={inputClass}
                 />
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   You can save without this and add it later — but clients read it before they call.
                 </p>
               </div>
@@ -490,17 +480,16 @@ export default function PortfolioSection({
               </div>
 
               {error && (
-                <p className="text-xs text-red-500">{error}</p>
+                <p className="text-xs text-red-600">{error}</p>
               )}
 
-              <motion.button
+              <button
                 type="submit"
                 disabled={saving}
-                whileTap={{ scale: 0.97 }}
-                className="w-full py-3 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl transition cursor-pointer border-none"
+                className={`${buttonPrimary} w-full`}
               >
-                {uploading ? "Uploading image..." : saving ? "Saving..." : editingId ? "Save Changes →" : "Save Project →"}
-              </motion.button>
+                {uploading ? "Uploading image…" : saving ? "Saving…" : editingId ? "Save changes" : "Save project"}
+              </button>
             </div>
           </motion.form>
         )}
@@ -510,8 +499,8 @@ export default function PortfolioSection({
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[1, 2].map(i => (
-            <div key={i} className="animate-pulse rounded-xl border border-slate-100 overflow-hidden">
-              <div className="w-full h-36 bg-slate-200" />
+            <div key={i} className="animate-pulse rounded-xl border border-line overflow-hidden">
+              <div className="w-full h-36 bg-slate-100" />
               <div className="p-4 flex flex-col gap-2">
                 <div className="w-3/4 h-3 bg-slate-200 rounded" />
                 <div className="w-full h-3 bg-slate-200 rounded" />
@@ -523,10 +512,10 @@ export default function PortfolioSection({
       ) : items.length === 0 ? (
         <div className="text-center py-10">
           <div className="flex justify-center mb-2">
-            <Briefcase className="text-slate-200" size={36} />
+            <PiBriefcase className="text-slate-300" size={36} aria-hidden="true" />
           </div>
-          <p className="text-sm font-medium text-slate-700 mb-1">No projects yet</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm font-medium text-ink mb-1">No projects yet</p>
+          <p className="text-xs text-slate-500">
             {canEdit
               ? "Add your first project to show clients what you can do"
               : "This freelancer hasn't added any projects yet"}
@@ -539,10 +528,13 @@ export default function PortfolioSection({
               key={item.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="border border-slate-100 rounded-xl overflow-hidden hover:border-green-200 hover:shadow-sm transition group"
+              className="border border-line rounded-xl overflow-hidden hover:border-ink transition-colors group"
             >
               {/* Project Image */}
-              {item.image_url ? (
+              {/* No placeholder when there's no image: an empty 144px box with
+                  a briefcase in it said nothing, and on a phone it cost most of
+                  a screen per project. The text card stands on its own. */}
+              {item.image_url && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={item.image_url}
@@ -550,15 +542,11 @@ export default function PortfolioSection({
                   className="w-full h-36 object-cover"
                   loading="lazy"
                 />
-              ) : (
-                <div className="w-full h-36 bg-gradient-to-br from-green-50 to-slate-100 flex items-center justify-center">
-                  <Briefcase className="text-slate-300" size={40} />
-                </div>
               )}
 
               <div className="p-4 flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-bricolage font-bold text-slate-900 text-sm leading-tight">
+                  <h3 className="font-bricolage font-bold text-ink text-sm leading-tight">
                     {item.title}
                   </h3>
                   {canEdit && (
@@ -570,16 +558,16 @@ export default function PortfolioSection({
                       <button
                         onClick={() => openEditForm(item)}
                         aria-label="Edit project"
-                        className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-green-600 hover:bg-green-50 bg-transparent border-none cursor-pointer transition"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-ink hover:bg-paper bg-transparent border-none cursor-pointer transition-colors"
                       >
-                        <Pencil size={14} />
+                        <PiPencilSimple size={15} />
                       </button>
                       <button
                         onClick={() => handleDelete(item.id, item.image_url)}
                         aria-label="Delete project"
-                        className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 bg-transparent border-none cursor-pointer transition"
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer transition-colors"
                       >
-                        <X size={14} />
+                        <PiTrash size={15} />
                       </button>
                     </div>
                   )}
@@ -594,7 +582,7 @@ export default function PortfolioSection({
                     {item.tools_used.split(",").map((tool, i) => (
                       <span
                         key={`${tool.trim()}-${i}`}
-                        className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full"
+                        className="text-xs bg-paper border border-line text-slate-600 px-2 py-0.5 rounded-full"
                       >
                         {tool.trim()}
                       </span>
@@ -607,9 +595,9 @@ export default function PortfolioSection({
                     href={safeExternalUrl(item.project_url)!}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-green-600 hover:underline mt-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-deep mt-1"
                   >
-                    View Project →
+                    View project <PiArrowUpRight size={13} aria-hidden="true" />
                   </a>
                 )}
               </div>

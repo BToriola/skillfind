@@ -19,8 +19,8 @@ import toast from "react-hot-toast";
 import { getInitials, getCategoryColor, toPricingPayload } from "@/utils/helpers";
 
 import { CATEGORIES, NIGERIAN_STATES } from "@/constants";
+import { inputClass } from "@/styles/ui";
 
-const inputClass = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition appearance-none resize-none";
 
 
 

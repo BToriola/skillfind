@@ -3,6 +3,42 @@
 @theme {
   --font-bricolage: var(--font-bricolage);
   --font-dm-sans: var(--font-dm-sans);
+
+  /* Homepage palette. Flat by intent: depth comes from borders and
+     contrast, never from drop shadows. */
+  --color-ink: #12261c;        /* near-black green: text, borders on focus/hover */
+  --color-paper: #f5f5f0;      /* warm page background */
+  --color-line: #e3e1d6;       /* default hairline on paper */
+  --color-brand: #15803d;      /* primary action (green-700) */
+  --color-brand-deep: #0f5f2e; /* primary action, hover */
+  /* Warm accent. Used sparingly — the headline stroke, the kicker dot, the
+     active filter's glyph, numbers on dark banners — so it reads as energy,
+     not decoration. Never for body text on paper: it fails contrast there. */
+  --color-sun: #f5a524;
+}
+
+@layer utilities {
+  /* Hand-drawn marigold stroke under a phrase. A background image rather
+     than an absolutely positioned SVG so it survives line wrapping:
+     box-decoration-break: clone redraws the stroke under each line fragment
+     when the headline breaks on a phone. */
+  .brush-underline {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8.5C48 3.5 118 2.5 197 6.5' fill='none' stroke='%23f5a524' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 100% 0.26em;
+    background-position: 0 96%;
+    padding-bottom: 0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Horizontal chip rows scroll by touch/trackpad; the bar itself is noise. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer utilities {

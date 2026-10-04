@@ -7,6 +7,7 @@ import { supabase } from "@/utils/supabase";
 import { VerificationRequest } from "@/types";
 import { ID_TYPES } from "@/constants";
 import toast from "react-hot-toast";
+import { inputClass } from "@/styles/ui";
 
 type Props = {
   freelancerId: string;
@@ -124,8 +125,6 @@ export default function VerificationSection({ freelancerId, userId, isVerified }
     await fetchRequest();
   }
 
-  const inputClass =
-    "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 transition";
 
   if (loading) {
     return (

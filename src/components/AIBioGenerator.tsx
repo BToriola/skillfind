@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Loader2 } from "lucide-react";
+import { PiCircleNotch, PiPencilSimpleLine } from "react-icons/pi";
 import toast from "react-hot-toast";
+import { inputClass, buttonAi, buttonDark, hintClass, insetClass, labelClass } from "@/styles/ui";
 
 type Props = {
   name: string;
@@ -18,7 +19,6 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
   const [strength, setStrength] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const inputClass = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition";
 
   async function handleGenerate() {
     if (!experience.trim() || !strength.trim()) {
@@ -56,19 +56,20 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-sm font-medium text-gray-700">
-          Professional Bio <span className="text-gray-400 font-normal">(Optional)</span>
+      <div className="flex items-center justify-between gap-3 mb-1.5">
+        {/* htmlFor="bio": the textarea this labels lives in the parent form
+            and carries id="bio" there. */}
+        <label htmlFor="bio" className={labelClass}>
+          Professional bio <span className="text-slate-500 font-normal">(optional)</span>
         </label>
-        <motion.button
+        <button
           type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
           onClick={() => setOpen(!open)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition cursor-pointer border-none"
+          aria-expanded={open}
+          className={buttonAi}
         >
-          <Sparkles size={14} /> Write with AI
-        </motion.button>
+          <PiPencilSimpleLine size={14} className="text-sun" aria-hidden="true" /> Write with AI
+        </button>
       </div>
 
       <AnimatePresence>
@@ -80,18 +81,16 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="bg-purple-50 border border-purple-100 rounded-2xl p-4 mb-3 flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="text-purple-600" size={20} />
-                <div>
-                  <p className="text-sm font-semibold text-purple-800">AI Bio Generator</p>
-                  <p className="text-xs text-purple-500">Answer 2 quick questions and AI will write your bio</p>
-                </div>
+            <div className={`${insetClass} p-4 mb-3 flex flex-col gap-3`}>
+              <div>
+                <p className="text-sm font-semibold text-ink">Answer two quick questions</p>
+                <p className={hintClass}>We&apos;ll draft a short bio you can edit before saving.</p>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-purple-700">Years of experience</label>
+                <label htmlFor="bio-experience" className="text-xs font-medium text-slate-600">Years of experience</label>
                 <input
+                  id="bio-experience"
                   value={experience}
                   onChange={e => setExperience(e.target.value)}
                   placeholder="e.g. 3 years, 5+ years"
@@ -100,8 +99,9 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-purple-700">Your top strength or speciality</label>
+                <label htmlFor="bio-strength" className="text-xs font-medium text-slate-600">Your top strength or speciality</label>
                 <input
+                  id="bio-strength"
                   value={strength}
                   onChange={e => setStrength(e.target.value)}
                   placeholder="e.g. building fast React apps, logo design for startups"
@@ -109,29 +109,16 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
                 />
               </div>
 
-
-
-              <motion.button
+              <button
                 type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
                 onClick={handleGenerate}
                 disabled={loading}
-                className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl transition cursor-pointer border-none"
+                className={`${buttonDark} w-full h-10`}
               >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <motion.span
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                      className="inline-block"
-                    >
-                      <Loader2 size={16} />
-                    </motion.span>
-                    Generating your bio...
-                  </span>
-                ) : "Generate Bio →"}
-              </motion.button>
+                {loading
+                  ? <><PiCircleNotch size={16} className="animate-spin" aria-hidden="true" /> Writing your bio…</>
+                  : "Write my bio"}
+              </button>
             </div>
           </motion.div>
         )}

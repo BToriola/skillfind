@@ -4,15 +4,18 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Star,
-  MessageCircle,
-  ExternalLink,
-  Play,
-  Pencil,
-  Check,
-  Share2,
-  MapPin,
-} from "lucide-react";
+  PiArrowLeft,
+  PiArrowUpRight,
+  PiCheck,
+  PiMapPin,
+  PiPencilSimple,
+  PiPlayCircle,
+  PiPlus,
+  PiSealCheckFill,
+  PiShareNetwork,
+  PiStar,
+  PiWhatsappLogo,
+} from "react-icons/pi";
 import { Freelancer } from "@/types";
 import { supabase } from "@/utils/supabase";
 import { useAuth } from "@/context/AuthContext";
@@ -20,6 +23,18 @@ import toast from "react-hot-toast";
 import PortfolioSection from "@/components/PortfolioSection";
 import { formatPricing, formatWhatsApp, getCategoryColor, getInitials, safeExternalUrl, formatLocation } from "@/utils/helpers";
 import StarRating from "@/components/StarRating";
+import CategoryIcon from "@/components/CategoryIcon";
+import Logo from "@/components/Logo";
+import {
+  inputClass,
+  buttonDark,
+  buttonGhost,
+  buttonPrimary,
+  buttonSecondary,
+  cardClass,
+  insetClass,
+  pageClass,
+} from "@/styles/ui";
 
 type Review = {
   id: string;
@@ -41,7 +56,7 @@ function BioText({ bio }: { bio: string }) {
       {isLong && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-xs text-green-600 font-semibold mt-2 bg-transparent border-none cursor-pointer hover:underline"
+          className="text-xs text-brand hover:text-brand-deep font-semibold mt-2 bg-transparent border-none cursor-pointer p-0"
         >
           {expanded ? "Show less" : "Read more"}
         </button>
@@ -66,7 +81,7 @@ function SkillChips({ chips }: { chips: string[] }) {
       {chips.map(chip => (
         <span
           key={chip}
-          className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium"
+          className="text-xs bg-paper border border-line text-slate-700 px-2.5 py-1 rounded-full font-medium"
         >
           {chip}
         </span>
@@ -160,63 +175,52 @@ export default function FreelancerProfileClient({
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const inputClass =
-    "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition resize-none";
+
+  // Shared entrance for every panel: a short rise, staggered by `delay`.
+  const enter = (delay = 0) => ({
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.3, delay },
+  });
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={pageClass}>
 
-      {/* Navbar */}
-      <nav className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <button
-            onClick={() => router.push("/")}
-            className="flex items-center gap-2 cursor-pointer bg-transparent border-none"
-          >
-            <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">
-              S
-            </div>
-            <span className="font-bricolage font-bold text-lg text-slate-900">SkillFind</span>
-            <span className="text-lg">🇳🇬</span>
-          </button>
-          <div className="flex items-center gap-2">
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={handleCopyLink}
-              className="text-sm font-medium text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-lg transition cursor-pointer border-none flex items-center gap-1.5"
-            >
+      {/* Navbar — same flat bar as the homepage: paper, hairline, no shadow. */}
+      <nav className="sticky top-0 z-40 bg-paper/90 backdrop-blur-md border-b border-line">
+        <div className="max-w-5xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Logo />
+          <div className="flex items-center gap-4">
+            {/* max-sm:hidden, not hidden + sm:inline-flex: buttonGhost already
+                sets inline-flex, which outranks a bare `hidden`. */}
+            <button onClick={() => router.push("/")} className={`${buttonGhost} max-sm:hidden`}>
+              <PiArrowLeft size={16} aria-hidden="true" /> Back to directory
+            </button>
+            <button onClick={handleCopyLink} className={`${buttonSecondary} h-9 px-3.5`}>
               {copied
-                ? <><Check size={14} /> Copied!</>
-                : <><Share2 size={14} /> Share</>}
-            </motion.button>
-            <button
-              onClick={() => router.push("/")}
-              className="text-sm text-slate-500 hover:text-slate-600 bg-transparent border-none cursor-pointer hidden sm:block"
-            >
-              ← Back
+                ? <><PiCheck size={16} className="text-brand" aria-hidden="true" /> Link copied</>
+                : <><PiShareNetwork size={16} aria-hidden="true" /> Share</>}
             </button>
           </div>
         </div>
       </nav>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 lg:py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 lg:gap-8 items-start">
+      <div className="max-w-5xl mx-auto px-5 sm:px-6 py-8 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-5 lg:gap-8 items-start">
 
-          {/* ── LEFT COLUMN — Profile Card ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:sticky lg:top-24 flex flex-col gap-4"
-          >
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 flex flex-col items-center text-center gap-3 sm:gap-4 shadow-sm">
+          {/* ── LEFT — who they are, what they charge, how to reach them ──
+              Left-aligned rather than centred, matching the homepage's
+              editorial layout; a centred avatar-name-badge stack is the
+              default profile template every directory ships with. */}
+          <motion.aside {...enter()} className="lg:sticky lg:top-24">
+            <div className={`${cardClass} p-6 flex flex-col`}>
 
-              {/* Avatar */}
               {freelancer.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={freelancer.avatar_url}
                   alt={freelancer.name}
                   className="w-24 h-24 rounded-2xl object-cover"
-                  loading="lazy"
                 />
               ) : (
                 <div className={`w-24 h-24 rounded-2xl flex items-center justify-center font-bold text-3xl font-bricolage ${badgeColor}`}>
@@ -224,176 +228,117 @@ export default function FreelancerProfileClient({
                 </div>
               )}
 
-              {/* Skill — now the headline */}
-              <div>
-                <h1 className="font-bricolage text-xl font-bold text-slate-900 mb-1">
-                  {freelancer.skill}
-                </h1>
-                <p className="text-sm text-slate-500 flex items-center justify-center gap-1.5 mb-3">
-                  {freelancer.name}
-                  {freelancer.is_verified && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                      ✓ Verified
-                    </span>
-                  )}
+              <p className="flex items-center gap-1.5 mt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <CategoryIcon category={freelancer.category} size={15} className={text} />
+                {freelancer.category}
+              </p>
+
+              <h1 className="font-bricolage font-bold text-2xl text-ink leading-tight tracking-tight mt-2">
+                {freelancer.skill}
+              </h1>
+
+              <p className="flex items-center gap-1.5 mt-2 text-sm font-semibold text-ink">
+                {freelancer.name}
+                {freelancer.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
+                    <PiSealCheckFill size={16} aria-hidden="true" /> Verified
+                  </span>
+                )}
+              </p>
+              <p className="flex items-center gap-1 mt-1 text-sm text-slate-500">
+                <PiMapPin size={15} className="shrink-0" aria-hidden="true" />
+                {formatLocation(freelancer.city, freelancer.state)}
+              </p>
+
+              {/* Rating */}
+              <div className="flex items-center gap-2 mt-4 pt-4 border-t border-line">
+                <StarRating rating={avgRating ? Math.round(Number(avgRating)) : 0} size={17} readonly />
+                <p className="text-sm text-slate-500">
+                  {avgRating ? (
+                    <><span className="font-semibold text-ink">{avgRating}</span> · {reviews.length} review{reviews.length !== 1 ? "s" : ""}</>
+                  ) : "No reviews yet"}
                 </p>
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${badgeColor}`}>
-                    {freelancer.category}
-                  </span>
-                  <span className="text-xs text-slate-400 inline-flex items-center gap-1">
-                    <MapPin size={14} className="text-slate-400" />
-                    {formatLocation(freelancer.city, freelancer.state)}
-                  </span>
-                </div>
               </div>
 
-              {/* Rating summary */}
-              {avgRating ? (
-                <div className="w-full pt-3 border-t border-slate-100 flex flex-col items-center gap-1">
-                  <StarRating rating={Math.round(Number(avgRating))} size={18} />
-                  <p className="text-xs text-slate-500">
-                    <span className="font-bold text-slate-700">{avgRating}</span> / 5
-                    {" · "}{reviews.length} review{reviews.length !== 1 ? "s" : ""}
-                  </p>
-                </div>
-              ) : (
-                <div className="w-full pt-3 border-t border-slate-100 flex flex-col items-center gap-1">
-                  <StarRating rating={0} size={16} />
-                  <p className="text-xs text-slate-400">No reviews yet</p>
-                </div>
-              )}
-
-              {/* Rate — prominent */}
-              <div className="w-full mt-2 mb-3 bg-gradient-to-br from-green-50 to-emerald-50 border border-green-100 rounded-xl px-4 py-2.5 text-center">
-                <p className="text-xs text-green-600 font-semibold mb-0.5 uppercase tracking-wide">Rate</p>
-                <p className="font-bricolage font-black text-green-800 text-3xl leading-tight">
+              {/* Rate — text-2xl, not the old 3xl: ranges like
+                  "₦50,000 – ₦250,000/project" wrapped onto two lines at 3xl. */}
+              <div className={`${insetClass} px-4 py-3 mt-4`}>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Rate</p>
+                <p className="font-bricolage font-bold text-2xl text-brand leading-tight mt-0.5">
                   {formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate)}
                 </p>
               </div>
 
-              {/* Primary CTA */}
-              <motion.a
+              {/* Primary CTA — the WhatsApp mark says where the tap goes. */}
+              <a
                 href={formatWhatsApp(freelancer.whatsapp)}
                 target="_blank"
                 rel="noreferrer"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                className="flex items-center justify-center gap-2 w-full h-[54px] bg-green-600 hover:bg-green-700 text-white font-bold text-[15px] rounded-xl transition shadow-sm shadow-green-200"
+                className={`${buttonPrimary} w-full h-13 text-[15px] mt-4`}
               >
-                <MessageCircle size={18} />
+                <PiWhatsappLogo size={21} aria-hidden="true" />
                 Contact on WhatsApp
-              </motion.a>
+              </a>
 
-              {/* Secondary links */}
-              <div className="w-full flex flex-col gap-2 mt-1">
-                {portfolioUrl && (
-                  <a
-                    href={portfolioUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-2 w-full h-[52px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[15px] rounded-xl transition"
-                  >
-                    <ExternalLink size={16} /> View Portfolio
-                  </a>
-                )}
-                {videoUrl && (
-                  <a
-                    href={videoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-2 w-full h-[52px] bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[15px] rounded-xl transition"
-                  >
-                    <Play size={16} /> Watch Intro Video
-                  </a>
-                )}
-                {isOwnProfile && (
-                  <button
-                    onClick={() => router.push("/profile")}
-                    className="flex items-center justify-center gap-2 w-full h-[52px] border border-green-200 text-green-600 hover:bg-green-50 font-semibold text-[15px] rounded-xl transition cursor-pointer bg-transparent"
-                  >
-                    <Pencil size={16} /> Edit My Profile
-                  </button>
-                )}
-              </div>
+              {(portfolioUrl || videoUrl || isOwnProfile) && (
+                <div className="flex flex-col gap-2 mt-2">
+                  {portfolioUrl && (
+                    <a href={portfolioUrl} target="_blank" rel="noreferrer" className={`${buttonSecondary} w-full`}>
+                      Visit website <PiArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  )}
+                  {videoUrl && (
+                    <a href={videoUrl} target="_blank" rel="noreferrer" className={`${buttonSecondary} w-full`}>
+                      <PiPlayCircle size={18} aria-hidden="true" /> Watch intro video
+                    </a>
+                  )}
+                  {isOwnProfile && (
+                    <button onClick={() => router.push("/profile")} className={`${buttonDark} w-full`}>
+                      <PiPencilSimple size={16} aria-hidden="true" /> Edit my profile
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          </motion.div>
+          </motion.aside>
 
-          {/* ── RIGHT COLUMN ── */}
-          <div className="flex flex-col gap-5">
+          {/* ── RIGHT — the evidence: about, skills, work, reviews ── */}
+          <div className="flex flex-col gap-5 min-w-0">
 
-            {/* About */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 }}
-              className="bg-white rounded-2xl border border-gray-200 p-6"
-            >
-              <h2 className="font-bricolage font-bold text-slate-900 mb-3">About</h2>
+            <motion.section {...enter(0.05)} className={`${cardClass} p-6`}>
+              <h2 className="font-bricolage font-bold text-lg text-ink mb-3">About</h2>
               <BioText bio={freelancer.bio} />
-            </motion.div>
+            </motion.section>
 
-            {/* Skills */}
             {skillChips.length > 1 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.08 }}
-                className="bg-white rounded-2xl border border-gray-200 p-6"
-              >
-                <h2 className="font-bricolage font-bold text-slate-900 mb-3">Core Skills</h2>
+              <motion.section {...enter(0.08)} className={`${cardClass} p-6`}>
+                <h2 className="font-bricolage font-bold text-lg text-ink">Core skills</h2>
                 <SkillChips chips={skillChips} />
-              </motion.div>
+              </motion.section>
             )}
 
-            {/* Portfolio */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <PortfolioSection
-                freelancerId={freelancer.id}
-                canEdit={isOwnProfile}
-              />
+            <motion.div {...enter(0.1)}>
+              <PortfolioSection freelancerId={freelancer.id} canEdit={isOwnProfile} />
             </motion.div>
 
             {/* Reviews */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 }}
-              className="bg-white rounded-2xl border border-gray-200 p-6"
-            >
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="font-bricolage font-bold text-slate-900">
-                  Reviews{" "}
-                  {reviews.length > 0 && (
-                    <span className="text-slate-500 font-normal text-sm">
-                      ({reviews.length})
-                    </span>
-                  )}
+            <motion.section {...enter(0.15)} className={`${cardClass} p-6`}>
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <h2 className="font-bricolage font-bold text-lg text-ink">
+                  Reviews{reviews.length > 0 && <span className="text-slate-500 font-normal text-sm"> ({reviews.length})</span>}
                 </h2>
                 {canReview && (
-                  <motion.button
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => setShowReviewForm(!showReviewForm)}
-                    className="text-sm font-semibold text-green-600 hover:text-green-700 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition bg-transparent border-none cursor-pointer"
-                  >
-                    {showReviewForm ? "Cancel" : "+ Review"}
-                  </motion.button>
+                  <button onClick={() => setShowReviewForm(!showReviewForm)} className={`${buttonSecondary} h-9 px-3.5`}>
+                    {showReviewForm ? "Cancel" : <><PiPlus size={15} aria-hidden="true" /> Write a review</>}
+                  </button>
                 )}
                 {!user && (
-                  <button
-                    onClick={() => router.push("/auth")}
-                    className="text-xs text-slate-500 hover:text-green-600 bg-transparent border-none cursor-pointer"
-                  >
+                  <button onClick={() => router.push("/auth")} className={buttonGhost}>
                     Sign in to review
                   </button>
                 )}
               </div>
 
-              {/* Review form */}
               <AnimatePresence>
                 {showReviewForm && canReview && (
                   <motion.form
@@ -404,41 +349,37 @@ export default function FreelancerProfileClient({
                     onSubmit={handleSubmitReview}
                     className="overflow-hidden"
                   >
-                    <div className="bg-slate-50 rounded-xl p-4 mb-5 flex flex-col gap-3">
+                    <div className={`${insetClass} p-4 mb-5 flex flex-col gap-3`}>
                       <div>
                         <p className="text-xs font-medium text-slate-600 mb-2">Tap to rate</p>
-                        <StarRating rating={rating} onRate={setRating} readonly={false} size={22} />
+                        <StarRating rating={rating} onRate={setRating} readonly={false} size={24} />
                       </div>
                       <textarea
                         value={comment}
                         onChange={e => setComment(e.target.value)}
                         rows={3}
+                        aria-label="Your review"
                         placeholder="How was your experience working with this freelancer?"
                         className={inputClass}
                       />
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl transition cursor-pointer border-none"
-                      >
-                        {submitting ? "Submitting..." : "Submit Review"}
+                      <button type="submit" disabled={submitting} className={`${buttonPrimary} w-full`}>
+                        {submitting ? "Submitting…" : "Submit review"}
                       </button>
                     </div>
                   </motion.form>
                 )}
               </AnimatePresence>
 
-              {/* User's own review */}
               {userReview && (
-                <div className="bg-green-50 border border-green-100 rounded-xl p-4 mb-4">
-                  <div className="flex items-center justify-between mb-2">
+                <div className={`${insetClass} p-4 mb-4`}>
+                  <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-semibold text-slate-700 mb-1">Your Review</p>
-                      <StarRating rating={userReview.rating} />
+                      <p className="text-xs font-semibold text-ink mb-1">Your review</p>
+                      <StarRating rating={userReview.rating} readonly />
                     </div>
                     <button
                       onClick={handleDeleteReview}
-                      className="text-xs text-red-400 hover:text-red-600 bg-transparent border-none cursor-pointer"
+                      className="text-xs font-semibold text-red-600 hover:text-red-700 bg-transparent border-none cursor-pointer"
                     >
                       Delete
                     </button>
@@ -447,24 +388,21 @@ export default function FreelancerProfileClient({
                 </div>
               )}
 
-              {/* All reviews */}
               {loadingReviews ? (
                 <div className="flex flex-col gap-3">
                   {[1, 2].map(i => (
-                    <div key={i} className="animate-pulse border border-slate-100 rounded-xl p-4">
-                      <div className="w-24 h-3 bg-slate-200 rounded mb-2" />
-                      <div className="w-full h-3 bg-slate-200 rounded mb-1" />
-                      <div className="w-3/4 h-3 bg-slate-200 rounded" />
+                    <div key={i} className="animate-pulse border border-line rounded-xl p-4">
+                      <div className="w-24 h-3 bg-slate-100 rounded mb-2" />
+                      <div className="w-full h-3 bg-slate-100 rounded mb-1" />
+                      <div className="w-3/4 h-3 bg-slate-100 rounded" />
                     </div>
                   ))}
                 </div>
               ) : reviews.filter(r => r.reviewer_id !== user?.id).length === 0 ? (
-                <div className="text-center py-10 flex flex-col items-center justify-center">
-                  <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mb-3">
-                    <Star className="text-slate-200 fill-transparent" size={24} />
-                  </div>
-                  <p className="text-sm font-medium text-slate-700 mb-1">No reviews yet</p>
-                  <p className="text-xs text-slate-400">
+                <div className="text-center py-8 flex flex-col items-center">
+                  <PiStar className="text-slate-300 mb-3" size={32} aria-hidden="true" />
+                  <p className="text-sm font-medium text-ink mb-1">No reviews yet</p>
+                  <p className="text-xs text-slate-500">
                     {user && !isOwnProfile
                       ? "Be the first to leave a review"
                       : "Reviews help freelancers get hired faster"}
@@ -480,14 +418,14 @@ export default function FreelancerProfileClient({
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: i * 0.05 }}
-                        className="border border-slate-100 rounded-xl p-4 hover:border-slate-200 transition"
+                        className="border border-line rounded-xl p-4"
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div>
-                            <p className="text-xs font-semibold text-slate-700 mb-1">Verified Client</p>
-                            <StarRating rating={review.rating} />
+                            <p className="text-xs font-semibold text-ink mb-1">Client</p>
+                            <StarRating rating={review.rating} readonly />
                           </div>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-slate-500">
                             {new Date(review.created_at).toLocaleDateString("en-NG", {
                               day: "numeric",
                               month: "short",
@@ -500,14 +438,11 @@ export default function FreelancerProfileClient({
                     ))}
                 </div>
               )}
-            </motion.div>
+            </motion.section>
 
           </div>
         </div>
       </div>
-
-      {/* Removed sticky WhatsApp button per layout balance feedback */}
-
     </div>
   );
 }

@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lightbulb, Loader2 } from "lucide-react";
+import { PiCircleNotch, PiCoins } from "react-icons/pi";
 import toast from "react-hot-toast";
 import { PricingValue } from "@/components/PricingFields";
+import { inputClass, buttonAi, buttonDark, buttonPrimary, buttonSecondary, hintClass, insetClass } from "@/styles/ui";
 
 type Props = {
   skill: string;
@@ -57,22 +58,20 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
     setLoading(false);
   }
 
-  const inputClass = "w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100 placeholder:text-gray-300 transition";
 
   return (
     <div>
       {/* No label here — PricingFields renders "How do you charge?" right
           below this button, and a second label above it just duplicated it. */}
       <div className="flex items-center justify-end mb-1.5">
-        <motion.button
+        <button
           type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
           onClick={() => { setOpen(!open); setSuggestion(""); }}
-          className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition cursor-pointer border-none"
+          aria-expanded={open}
+          className={buttonAi}
         >
-          <Lightbulb size={14} /> Suggest a Rate
-        </motion.button>
+          <PiCoins size={14} className="text-sun" aria-hidden="true" /> Suggest a rate
+        </button>
       </div>
 
       <AnimatePresence>
@@ -84,18 +83,16 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-3 flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <Lightbulb className="text-blue-600" size={20} />
-                <div>
-                  <p className="text-sm font-semibold text-blue-800">AI Rate Suggester</p>
-                  <p className="text-xs text-blue-500">Get a fair market rate based on your skill and location</p>
-                </div>
+            <div className={`${insetClass} p-4 mb-3 flex flex-col gap-3`}>
+              <div>
+                <p className="text-sm font-semibold text-ink">What do others charge?</p>
+                <p className={hintClass}>A fair market range for your skill and state, to start from.</p>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-blue-700">Your experience level</label>
+                <label htmlFor="rate-experience" className="text-xs font-medium text-slate-600">Your experience level</label>
                 <select
+                  id="rate-experience"
                   value={experience}
                   onChange={e => setExperience(e.target.value)}
                   className={inputClass}
@@ -108,8 +105,6 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
                 </select>
               </div>
 
-
-
               {/* Suggestion result */}
               <AnimatePresence>
                 {suggestion && (
@@ -117,10 +112,11 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="bg-white border border-blue-200 rounded-xl p-4"
+                    className="bg-white border border-line rounded-xl p-4"
+                    aria-live="polite"
                   >
-                    <p className="text-xs font-semibold text-blue-700 mb-2 flex items-center gap-1"><Lightbulb size={14} /> Suggested Rate</p>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{suggestion}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2">Suggested rate</p>
+                    <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{suggestion}</p>
                     {(() => {
                       const lines = suggestion.split("\n").filter(l => l.trim());
                       const hourly = parseAmounts(lines.find(l => /hourly/i.test(l)));
@@ -128,34 +124,30 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
                       return (
                         <div className="mt-3 flex gap-2">
                           {hourly && (
-                            <motion.button
+                            <button
                               type="button"
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.97 }}
                               onClick={() => {
                                 onApply({ rate_type: "hourly", rate_min: hourly.min, rate_max: hourly.max });
                                 setOpen(false);
                                 setSuggestion("");
                               }}
-                              className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition cursor-pointer border-none"
+                              className={`${buttonPrimary} flex-1 h-9 px-3 text-xs`}
                             >
-                              Use Hourly →
-                            </motion.button>
+                              Use hourly
+                            </button>
                           )}
                           {project && (
-                            <motion.button
+                            <button
                               type="button"
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.97 }}
                               onClick={() => {
                                 onApply({ rate_type: "project", rate_min: project.min, rate_max: project.max });
                                 setOpen(false);
                                 setSuggestion("");
                               }}
-                              className="flex-1 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-semibold text-xs rounded-xl transition cursor-pointer border-none"
+                              className={`${buttonSecondary} flex-1 h-9 px-3 text-xs`}
                             >
-                              Use Per-Project →
-                            </motion.button>
+                              Use per project
+                            </button>
                           )}
                         </div>
                       );
@@ -165,27 +157,16 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
               </AnimatePresence>
 
               {!suggestion && (
-                <motion.button
+                <button
                   type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
                   onClick={handleSuggest}
                   disabled={loading}
-                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl transition cursor-pointer border-none"
+                  className={`${buttonDark} w-full h-10`}
                 >
-                  {loading ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <motion.span
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                        className="inline-block"
-                      >
-                        <Loader2 size={16} />
-                      </motion.span>
-                      Checking market rates...
-                    </span>
-                  ) : "Get Rate Suggestion →"}
-                </motion.button>
+                  {loading
+                    ? <><PiCircleNotch size={16} className="animate-spin" aria-hidden="true" /> Checking market rates…</>
+                    : "Get a suggestion"}
+                </button>
               )}
             </div>
           </motion.div>

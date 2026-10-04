@@ -26,8 +26,28 @@ export function getCategoryColor(category: string): { bg: string; text: string }
 // "City, State" when a freelancer has set a city/area, otherwise just the
 // state — used everywhere a location is displayed so city and state never
 // drift out of sync between the card, modal, profile page, and SEO metadata.
-export function formatLocation(city: string | null | undefined, state: string) {
-  return city?.trim() ? `${city.trim()}, ${state}` : state;
+//
+// City is free text, and freelancers often type the state (or the country)
+// into it as well. Joined naively, live listings showed "Lagos, Nigeria,
+// Lagos", "Lagos, Lagos" and "Ibadan., Oyo". So the city is split on commas,
+// trailing punctuation is trimmed, and any part that just repeats the state,
+// "<state> State" or "Nigeria" is dropped before the state is appended once.
+export function formatLocation(city: string | null | undefined, state: string | null | undefined) {
+  const st = state?.trim() ?? "";
+  const lower = st.toLowerCase();
+  const seen = new Set<string>();
+
+  const parts = (city ?? "")
+    .split(",")
+    .map(p => p.trim().replace(/[\s.,;:]+$/, ""))
+    .filter(p => {
+      const key = p.toLowerCase();
+      if (!key || key === "nigeria" || key === lower || key === `${lower} state` || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+  return [...parts, st].filter(Boolean).join(", ");
 }
 
 export function getInitials(name: string) {
