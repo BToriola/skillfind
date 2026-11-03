@@ -1,4 +1,5 @@
 import { Freelancer } from "@/types";
+import { getVocabulary } from "@/constants/vocabulary";
 
 export type StrengthItemKey =
   | "basics"
@@ -41,6 +42,8 @@ export function getProfileStrength(
   portfolioCount: number
 ): ProfileStrength {
   const remainingToThree = Math.max(0, 3 - portfolioCount);
+  // "First past order added" for a baker, "First project added" for a developer.
+  const { work } = getVocabulary(freelancer.category);
 
   // Declared in display order; `topMissing` re-sorts by weight, so the
   // portfolio rows surface first as prompts regardless of where they sit here.
@@ -82,20 +85,20 @@ export function getProfileStrength(
     },
     {
       key: "portfolio",
-      label: "First project in your portfolio",
+      label: `First ${work.one} added`,
       weight: 30,
       done: portfolioCount >= 1,
-      cta: "Add one project to your portfolio",
+      cta: `Add ${work.a} to show clients your work`,
     },
     {
       key: "portfolio_more",
-      label: "3 projects in your portfolio",
+      label: `3 ${work.many} added`,
       weight: 15,
       done: portfolioCount >= 3,
       cta:
         remainingToThree === 1
-          ? "Add 1 more project to reach 3"
-          : `Add ${remainingToThree} more projects to reach 3`,
+          ? `Add 1 more ${work.one} to reach 3`
+          : `Add ${remainingToThree} more ${work.many} to reach 3`,
     },
   ];
 

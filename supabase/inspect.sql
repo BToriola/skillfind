@@ -114,6 +114,18 @@ left join public.portfolio_items p on p.freelancer_id = f.id
 group by f.id, f.name, f.portfolio_count
 having f.portfolio_count <> count(p.id);
 
+-- Unmet demand — what clients searched for in the last 30 days that no
+-- listing genuinely matched (007). Each row is a recruiting brief: the
+-- trade and place to invite freelancers for. Highest count first.
+select category, state, keywords, count(*) as times_searched,
+       max(created_at) as last_searched
+from public.search_requests
+where strong_count = 0
+  and created_at > now() - interval '30 days'
+group by category, state, keywords
+order by times_searched desc, last_searched desc
+limit 50;
+
 -- Auth users missing a profiles row (the signUp update silently fails
 -- under RLS when email confirmation is on and there's no session yet)
 select u.id, u.email, u.created_at

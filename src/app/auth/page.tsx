@@ -4,6 +4,7 @@ import { useState, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, signUp, resetPassword, signInWithGoogle, setUserType } from "@/utils/auth";
 import { supabase } from "@/utils/supabase";
+import { landingAfterSignIn } from "@/utils/landing";
 import { motion, AnimatePresence } from "framer-motion";
 import { PiArrowRight, PiCircleNotch, PiEnvelopeSimple, PiMagnifyingGlass, PiToolbox } from "react-icons/pi";
 import toast from "react-hot-toast";
@@ -85,20 +86,17 @@ function AuthContent() {
       const { data, error } = await signIn(email, password);
       if (error) { toast.error(error.message); setLoading(false); return; }
 
-      // Check if user has a freelancer profile
-      const { data: profile } = await supabase
-        .from("freelancers")
-        .select("id")
-        .eq("user_id", data.user!.id)
-        .single();
-
-      if (!profile) {
-        // New user — send them to register with a welcome flag
-        router.push("/register?welcome=true");
-      } else {
-        // Existing user — send them home
-        router.push("/");
-      }
+      // Same decision as the Google callback (utils/landing.ts). This used to
+      // send anyone without a listing to "Create your profile" — including
+      // clients, on every sign-in.
+      const [{ data: listing }, { data: profile }] = await Promise.all([
+        supabase.from("freelancers").select("id").eq("user_id", data.user!.id).maybeSingle(),
+        supabase.from("profiles").select("*").eq("id", data.user!.id).maybeSingle(),
+      ]);
+      const path = landingAfterSignIn({ hasListing: !!listing, userType: profile?.user_type });
+      // The role screen lives on this page; switch to it rather than navigate.
+      if (path === "/auth?mode=role") { setMode("role"); setLoading(false); return; }
+      router.push(path);
       router.refresh();
       return;
     }

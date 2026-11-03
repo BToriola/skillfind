@@ -13,8 +13,10 @@ import AIPriceSuggester from "@/components/AIPriceSuggester";
 import PricingFields from "@/components/PricingFields";
 import AuthShell, { AuthStatus } from "@/components/AuthShell";
 import Logo from "@/components/Logo";
+import CategoryPicker from "@/components/CategoryPicker";
+import { getVocabulary } from "@/constants/vocabulary";
 
-import { CATEGORIES, NIGERIAN_STATES } from "@/constants";
+import { NIGERIAN_STATES } from "@/constants";
 import { parseNairaAmount, toPricingPayload } from "@/utils/helpers";
 import { inputClass, inputErrorClass, buttonPrimary, cardClass, hintClass, labelClass, pageClass } from "@/styles/ui";
 
@@ -174,6 +176,9 @@ function RegisterContent() {
 
   // Props for a validated field: red border, and the error wired to the
   // input so a screen reader reads it out when the field is focused.
+  // Every placeholder below is worded for the trade picked at the top.
+  const vocab = getVocabulary(form.category);
+
   const field = (name: keyof typeof errors) => ({
     id: name,
     "aria-invalid": !!errors[name] || undefined,
@@ -236,6 +241,16 @@ function RegisterContent() {
           )}
 
           <form onSubmit={handleSubmit} className={`${cardClass} p-6 sm:p-8 flex flex-col gap-5`}>
+            <div>
+              <CategoryPicker
+                value={form.category}
+                onChange={c => { setForm({ ...form, category: c }); setErrors({ ...errors, category: "" }); }}
+                errorId={errors.category ? "category-error" : undefined}
+                invalid={!!errors.category}
+              />
+              <FieldError id="category-error" message={errors.category && "Pick what you do"} />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="name" className={labelClass}>Full name</label>
@@ -249,7 +264,7 @@ function RegisterContent() {
                   value={form.skill}
                   onChange={handleChange}
                   maxLength={60}
-                  placeholder="e.g. Graphic Designer"
+                  placeholder={vocab.skillPlaceholder}
                   {...field("skill")}
                 />
                 <p className={hintClass}>One short title — save the details for your bio below</p>
@@ -259,14 +274,6 @@ function RegisterContent() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="category" className={labelClass}>Category</label>
-                <select name="category" value={form.category} onChange={handleChange} {...field("category")}>
-                  <option value="">Select category</option>
-                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <FieldError id="category-error" message={errors.category} />
-              </div>
-              <div className="flex flex-col gap-1.5">
                 <label htmlFor="state" className={labelClass}>State</label>
                 <select name="state" value={form.state} onChange={handleChange} {...field("state")}>
                   <option value="">Select state</option>
@@ -274,19 +281,18 @@ function RegisterContent() {
                 </select>
                 <FieldError id="state-error" message={errors.state} />
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="city" className={labelClass}>City / area</label>
-              <input
-                name="city"
-                value={form.city}
-                onChange={handleChange}
-                placeholder="e.g. Bodija, Ibadan"
-                {...field("city")}
-              />
-              <p className={hintClass}>Helps clients nearby find and choose you first</p>
-              <FieldError id="city-error" message={errors.city} />
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="city" className={labelClass}>City / area</label>
+                <input
+                  name="city"
+                  value={form.city}
+                  onChange={handleChange}
+                  placeholder="e.g. Bodija, Ibadan"
+                  {...field("city")}
+                />
+                <p className={hintClass}>Helps clients nearby find and choose you first</p>
+                <FieldError id="city-error" message={errors.city} />
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -294,6 +300,7 @@ function RegisterContent() {
                 name={form.name}
                 skill={form.skill}
                 state={form.state}
+                category={form.category}
                 onGenerated={(bio) => setForm({ ...form, bio })}
               />
               <textarea
@@ -301,7 +308,7 @@ function RegisterContent() {
                 value={form.bio}
                 onChange={handleChange}
                 rows={3}
-                placeholder="Describe your experience and what makes you unique..."
+                placeholder={vocab.bioPlaceholder}
                 {...field("bio")}
               />
               <FieldError id="bio-error" message={errors.bio} />
@@ -319,6 +326,7 @@ function RegisterContent() {
                 onChange={(next) => setForm({ ...form, ...next })}
                 inputClass={inputClass}
                 error={errors.rate_min}
+                category={form.category}
               />
             </div>
 

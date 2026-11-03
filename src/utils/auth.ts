@@ -51,9 +51,12 @@ export async function signInWithGoogle() {
     provider: "google",
     options: {
       redirectTo: `${siteUrl}/auth/callback`,
+      // "select_account" lets people with several Google accounts choose one.
+      // It was "consent" (plus offline access), which forces Google's
+      // permission screen on every single sign-in and only matters when the
+      // app calls Google APIs on the user's behalf — this app never does.
       queryParams: {
-        access_type: "offline",
-        prompt: "consent",
+        prompt: "select_account",
       },
     },
   });
@@ -81,10 +84,14 @@ export async function getUser() {
 }
 
 export async function setUserType(userId: string, type: "freelancer" | "client") {
-  await supabase
+  // The error used to be dropped, which is how "the answer never saves" went
+  // unnoticed. Still non-blocking — the person moves on either way — but logged.
+  const { error } = await supabase
     .from("profiles")
     .update({ user_type: type })
     .eq("id", userId);
+  if (error) console.error("Saving user type failed:", error.message);
+  return { error };
 }
 
 export async function getUserProfile() {

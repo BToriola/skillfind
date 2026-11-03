@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { Freelancer } from "@/types";
 import { getInitials, formatPricing, getCategoryColor, formatLocation } from "@/utils/helpers";
-import { PiArrowUpRight, PiFolders, PiMapPin, PiSealCheckFill } from "react-icons/pi";
+import { PiArrowUpRight, PiCheck, PiFolders, PiMapPin, PiSealCheckFill } from "react-icons/pi";
 import CategoryIcon from "@/components/CategoryIcon";
+import { workCount } from "@/constants/vocabulary";
 
 // Job first, person second. A client scanning the grid is looking for "who
 // does logos" before "who is Chidi", so the skill leads and the name sits
@@ -15,7 +16,18 @@ import CategoryIcon from "@/components/CategoryIcon";
 const cardClass =
   "group h-full w-full text-left bg-white border border-line hover:border-ink rounded-2xl p-5 flex flex-col cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-export default function FreelancerCard({ freelancer, onClick }: { freelancer: Freelancer; onClick: () => void }) {
+type Props = {
+  freelancer: Freelancer;
+  onClick: () => void;
+  /** Why this listing came up for the current search. Only passed while a
+   *  search or filter is active — browsing the whole grid has no "why". */
+  reasons?: string[];
+  /** The request as the client typed it. Carried to the profile as ?job= so
+   *  the WhatsApp message there opens with the brief already written. */
+  job?: string;
+};
+
+export default function FreelancerCard({ freelancer, onClick, reasons, job }: Props) {
   const { bg, text } = getCategoryColor(freelancer.category);
 
   const hasLocation = !!freelancer.state?.trim();
@@ -42,7 +54,23 @@ export default function FreelancerCard({ freelancer, onClick }: { freelancer: Fr
         {freelancer.skill}
       </h3>
 
-      <p className={`mt-2 text-sm leading-relaxed line-clamp-2 flex-1 ${hasBio ? "text-slate-500" : "text-slate-300 italic"}`}>
+      {/* Why this match — sits directly under the skill, where the eye lands
+          after reading what they do. The bio drops to one line to make room,
+          so a searched grid stays as compact as a browsed one. */}
+      {reasons && reasons.length > 0 && (
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-brand-deep">
+          <PiCheck size={13} className="shrink-0" aria-hidden="true" />
+          <span className="sr-only">Why this match: </span>
+          {reasons.map((r, i) => (
+            <span key={r} className="flex items-center gap-2">
+              {i > 0 && <span className="text-slate-300" aria-hidden="true">·</span>}
+              {r}
+            </span>
+          ))}
+        </p>
+      )}
+
+      <p className={`mt-2 text-sm leading-relaxed flex-1 ${reasons?.length ? "line-clamp-1" : "line-clamp-2"} ${hasBio ? "text-slate-500" : "text-slate-300 italic"}`}>
         {hasBio ? freelancer.bio : "No bio added yet"}
       </p>
 
@@ -70,13 +98,13 @@ export default function FreelancerCard({ freelancer, onClick }: { freelancer: Fr
       {/* Footer */}
       <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-line">
         <span className="text-sm font-bold text-brand truncate">
-          {formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate)}
+          {formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate, freelancer.category)}
         </span>
         <span className="flex items-center gap-3 shrink-0 text-xs text-slate-500">
           {projectCount > 0 && (
-            <span className="flex items-center gap-1" aria-label={`${projectCount} project${projectCount === 1 ? "" : "s"} in portfolio`}>
+            <span className="flex items-center gap-1" aria-label={`${workCount(freelancer.category, projectCount)} on their profile`}>
               <PiFolders size={14} aria-hidden="true" />
-              {projectCount} {projectCount === 1 ? "project" : "projects"}
+              {workCount(freelancer.category, projectCount)}
             </span>
           )}
           <PiArrowUpRight
@@ -94,7 +122,7 @@ export default function FreelancerCard({ freelancer, onClick }: { freelancer: Fr
   // to the modal, as before, via a keyboard-operable div.
   if (freelancer.slug) {
     return (
-      <Link href={`/freelancer/${freelancer.slug}`} className={cardClass}>
+      <Link href={`/freelancer/${freelancer.slug}${job ? `?job=${encodeURIComponent(job)}` : ""}`} className={cardClass}>
         {body}
       </Link>
     );

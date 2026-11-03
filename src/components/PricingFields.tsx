@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { RATE_TYPES } from "@/constants";
+import { rateLabel } from "@/constants/vocabulary";
 
 export type PricingValue = {
   rate_type: string;
@@ -15,6 +16,9 @@ type Props = {
   inputClass: string;
   /** Optional error message shown under the amount row. */
   error?: string;
+  /** Words the options in the trade's terms — "Per event (catering)"
+   *  rather than "Per project". The stored values don't change. */
+  category?: string;
 };
 
 /**
@@ -25,7 +29,7 @@ type Props = {
  * seeing the job, that path is one tap and *fewer* fields than before,
  * which is what keeps this from adding friction for the trades.
  */
-export default function PricingFields({ value, onChange, inputClass, error }: Props) {
+export default function PricingFields({ value, onChange, inputClass, error, category }: Props) {
   const isNegotiable = value.rate_type === "negotiable";
   const showAmounts = !!value.rate_type && !isNegotiable;
 
@@ -55,7 +59,7 @@ export default function PricingFields({ value, onChange, inputClass, error }: Pr
         >
           <option value="">Select pricing</option>
           {RATE_TYPES.map(t => (
-            <option key={t.value} value={t.value}>{t.label}</option>
+            <option key={t.value} value={t.value}>{rateLabel(category, t.value)}</option>
           ))}
         </select>
       </div>

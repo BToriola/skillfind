@@ -2,16 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { PiArrowUpRight, PiBriefcase, PiCircleNotch, PiImage, PiPencilSimple, PiPencilSimpleLine, PiPlus, PiTrash, PiX } from "react-icons/pi";
+import { PiArrowUpRight, PiCircleNotch, PiImage, PiPencilSimple, PiPencilSimpleLine, PiPlus, PiTrash, PiX } from "react-icons/pi";
 import toast from "react-hot-toast";
 import { supabase } from "@/utils/supabase";
 import { safeExternalUrl } from "@/utils/helpers";
 import { PortfolioItem } from "@/types";
+import { getVocabulary } from "@/constants/vocabulary";
+import CategoryIcon from "@/components/CategoryIcon";
 import { inputClass, buttonAi, buttonPrimary, buttonSecondary, cardClass, insetClass } from "@/styles/ui";
 
 type Props = {
   freelancerId: string;
   canEdit: boolean;
+  /** Decides the wording: a baker adds "a past order", a developer "a project". */
+  category?: string;
   /** The freelancer's skill title — context for the AI description writer. */
   skill?: string;
   /** Opens the add-project form on mount (used right after registration). */
@@ -27,6 +31,7 @@ type Props = {
 export default function PortfolioSection({
   freelancerId,
   canEdit,
+  category,
   skill,
   autoOpenForm = false,
   openFormSignal = 0,
@@ -64,6 +69,8 @@ export default function PortfolioSection({
   // cleanup handleDelete already does, just triggered by a replace instead.
   const originalImageUrlRef = useRef<string | null>(null);
   const displayImage = imagePreview || existingImageUrl;
+  const vocab = getVocabulary(category);
+  const { work, fields } = vocab;
 
   // Held in a ref rather than read directly, so fetchItems stays stable even
   // when the parent passes a fresh callback on every render — otherwise the
@@ -206,7 +213,7 @@ export default function PortfolioSection({
   // description costs one tap instead of a paragraph of thinking.
   async function handleGenerateDescription() {
     if (!form.title.trim()) {
-      toast.error("Add a project title first — the AI writes from it");
+      toast.error(`Fill in "${fields.title}" first — the AI writes from it`);
       return;
     }
 
@@ -216,7 +223,7 @@ export default function PortfolioSection({
       const res = await fetch("/api/generate-project-description", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: form.title, tools: form.tools_used, skill }),
+        body: JSON.stringify({ title: form.title, tools: form.tools_used, skill, category }),
       });
       const data = await res.json();
       if (data.description) {
@@ -238,7 +245,7 @@ export default function PortfolioSection({
   // AI writer below and the profile strength meter pull them back to fill it in.
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.title.trim()) { setError("Project title is required"); return; }
+    if (!form.title.trim()) { setError(`"${fields.title}" is required`); return; }
 
     setSaving(true);
     setError("");
@@ -306,7 +313,7 @@ export default function PortfolioSection({
   }
 
   async function handleDelete(id: string, imageUrl: string | null) {
-    if (!confirm("Delete this portfolio item?")) return;
+    if (!confirm(`Delete this ${work.one}?`)) return;
 
     // Delete image from storage if exists
     if (imageUrl) {
@@ -323,8 +330,8 @@ export default function PortfolioSection({
     <div className={`${cardClass} p-6`}>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h2 className="font-bricolage font-bold text-lg text-ink">Portfolio</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Real work speaks louder than words</p>
+          <h2 className="font-bricolage font-bold text-lg text-ink">{work.section}</h2>
+          <p className="text-xs text-slate-500 mt-0.5">{work.sectionHint}</p>
         </div>
         {canEdit && (items.length < 6 || showForm) && (
           <button
@@ -332,7 +339,7 @@ export default function PortfolioSection({
             onClick={() => (showForm ? closeForm() : openAddForm())}
             className={`${buttonSecondary} h-9 px-3.5`}
           >
-            {showForm ? "Cancel" : <><PiPlus size={15} aria-hidden="true" /> Add project</>}
+            {showForm ? "Cancel" : <><PiPlus size={15} aria-hidden="true" /> Add {work.a}</>}
           </button>
         )}
       </div>
@@ -350,13 +357,18 @@ export default function PortfolioSection({
           >
             <div className={`${insetClass} p-5 mb-5 flex flex-col gap-4`}>
               <p className="text-sm font-semibold text-ink">
-                {editingId ? "Edit project" : "Add a project"}
+                {editingId ? `Edit ${work.one}` : `Add ${work.a}`}
               </p>
 
               {/* Image Upload */}
               <div className="flex flex-col gap-2">
+                {/* Photo-led trades (food, beauty, fashion, trades…) are told
+                    the photo is recommended — for them it is the portfolio. */}
                 <label className="text-xs font-medium text-slate-600">
-                  Project Screenshot <span className="text-slate-400">(Optional)</span>
+                  {fields.photo}{" "}
+                  <span className={fields.photoRecommended ? "text-brand font-semibold" : "text-slate-500 font-normal"}>
+                    {fields.photoRecommended ? "(recommended)" : "(optional)"}
+                  </span>
                 </label>
                 {displayImage ? (
                   <div className="relative">
@@ -396,7 +408,7 @@ export default function PortfolioSection({
                         aria-hidden="true"
                       />
                       <span className={`text-xs ${isDragging ? "text-ink font-medium" : "text-slate-500"}`}>
-                        {isDragging ? "Drop your image here" : "Click to upload or drag an image here"}
+                        {isDragging ? "Drop your photo here" : "Tap to add a photo, or drag one here"}
                       </span>
                       <span className="text-xs text-slate-400 mt-0.5">JPG, PNG or WebP · Max 3MB</span>
                     </div>
@@ -412,11 +424,11 @@ export default function PortfolioSection({
 
               {/* Title */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-slate-600">Project Title</label>
+                <label className="text-xs font-medium text-slate-600">{fields.title}</label>
                 <input
                   value={form.title}
                   onChange={e => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g. E-commerce Website for Lagos Boutique"
+                  placeholder={fields.titlePlaceholder}
                   className={inputClass}
                 />
               </div>
@@ -425,8 +437,8 @@ export default function PortfolioSection({
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-medium text-slate-600">
-                    What did you build and what was the result?{" "}
-                    <span className="text-slate-400">(Optional)</span>
+                    {fields.description}{" "}
+                    <span className="text-slate-500 font-normal">(optional)</span>
                   </label>
                   <button
                     type="button"
@@ -445,7 +457,7 @@ export default function PortfolioSection({
                   value={form.description}
                   onChange={e => setForm({ ...form, description: e.target.value })}
                   rows={3}
-                  placeholder="e.g. Built a full e-commerce store with payment integration. Client saw 40% increase in online sales within the first month."
+                  placeholder={fields.descriptionPlaceholder}
                   className={inputClass}
                 />
                 <p className="text-xs text-slate-500">
@@ -456,12 +468,12 @@ export default function PortfolioSection({
               {/* Tools Used */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600">
-                  Tools / Stack Used <span className="text-slate-400">(Optional)</span>
+                  {fields.tools} <span className="text-slate-500 font-normal">(optional)</span>
                 </label>
                 <input
                   value={form.tools_used}
                   onChange={e => setForm({ ...form, tools_used: e.target.value })}
-                  placeholder="e.g. React, Node.js, Paystack"
+                  placeholder={fields.toolsPlaceholder}
                   className={inputClass}
                 />
               </div>
@@ -469,12 +481,12 @@ export default function PortfolioSection({
               {/* Project URL */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-600">
-                  Project Link <span className="text-slate-400">(Optional)</span>
+                  {fields.link} <span className="text-slate-500 font-normal">(optional)</span>
                 </label>
                 <input
                   value={form.project_url}
                   onChange={e => setForm({ ...form, project_url: e.target.value })}
-                  placeholder="https://project-link.com"
+                  placeholder={fields.linkPlaceholder}
                   className={inputClass}
                 />
               </div>
@@ -488,7 +500,7 @@ export default function PortfolioSection({
                 disabled={saving}
                 className={`${buttonPrimary} w-full`}
               >
-                {uploading ? "Uploading image…" : saving ? "Saving…" : editingId ? "Save changes" : "Save project"}
+                {uploading ? "Uploading image…" : saving ? "Saving…" : editingId ? "Save changes" : `Save ${work.one}`}
               </button>
             </div>
           </motion.form>
@@ -512,13 +524,13 @@ export default function PortfolioSection({
       ) : items.length === 0 ? (
         <div className="text-center py-10">
           <div className="flex justify-center mb-2">
-            <PiBriefcase className="text-slate-300" size={36} aria-hidden="true" />
+            <CategoryIcon category={category ?? "Other"} size={36} className="text-slate-300" />
           </div>
-          <p className="text-sm font-medium text-ink mb-1">No projects yet</p>
+          <p className="text-sm font-medium text-ink mb-1">No {work.many} yet</p>
           <p className="text-xs text-slate-500">
             {canEdit
-              ? "Add your first project to show clients what you can do"
-              : "This freelancer hasn't added any projects yet"}
+              ? `${work.sectionHint}. Add your first one.`
+              : `This freelancer hasn't added any ${work.many} yet`}
           </p>
         </div>
       ) : (
@@ -557,14 +569,14 @@ export default function PortfolioSection({
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => openEditForm(item)}
-                        aria-label="Edit project"
+                        aria-label={`Edit ${work.one}`}
                         className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-ink hover:bg-paper bg-transparent border-none cursor-pointer transition-colors"
                       >
                         <PiPencilSimple size={15} />
                       </button>
                       <button
                         onClick={() => handleDelete(item.id, item.image_url)}
-                        aria-label="Delete project"
+                        aria-label={`Delete ${work.one}`}
                         className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer transition-colors"
                       >
                         <PiTrash size={15} />
@@ -597,7 +609,7 @@ export default function PortfolioSection({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-deep mt-1"
                   >
-                    View project <PiArrowUpRight size={13} aria-hidden="true" />
+                    Open link <PiArrowUpRight size={13} aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -608,7 +620,7 @@ export default function PortfolioSection({
 
       {canEdit && items.length >= 6 && (
         <p className="text-xs text-slate-400 text-center mt-4">
-          Maximum 6 projects reached. Delete one to add another.
+          You can show up to 6 {work.many}. Delete one to add another.
         </p>
       )}
     </div>

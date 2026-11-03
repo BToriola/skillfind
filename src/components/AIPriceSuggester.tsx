@@ -14,30 +14,32 @@ type Props = {
   onApply: (pricing: PricingValue) => void;
 };
 
-// The route's prompt (src/app/api/suggest-price/route.ts) asks for exactly
-// these two labeled lines. Pulling numbers out of each separately — rather
-// than always grabbing the hourly one — is what stops the suggester from
-// nudging every freelancer toward an hourly rate regardless of what they do.
-function parseAmounts(line: string | undefined): { min: string; max: string } | null {
-  if (!line) return null;
-  const nums = line.match(/[\d,]+/g)?.map(n => parseInt(n.replace(/,/g, ""), 10)) ?? [];
-  if (nums.length === 0) return null;
-  const max = nums.length > 1 && nums[1] > nums[0] ? nums[1] : null;
-  return { min: String(nums[0]), max: max != null ? String(max) : "" };
-}
+// One quote from /api/suggest-price. The route picks the two pricing models
+// that fit the trade (per item + per event for a caterer, per job + per day
+// for an electrician), so the suggester no longer pushes everyone toward
+// "hourly" and "per project" regardless of what they do.
+type RateOption = {
+  rate_type: string;
+  label: string;
+  min: number;
+  max: number | null;
+  suffix: string;
+};
+
+const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 export default function AIPriceSuggester({ skill, category, state, onApply }: Props) {
   const [open, setOpen] = useState(false);
   const [experience, setExperience] = useState("");
   const [loading, setLoading] = useState(false);
-  const [suggestion, setSuggestion] = useState("");
+  const [options, setOptions] = useState<RateOption[]>([]);
 
   async function handleSuggest() {
-    if (!experience.trim()) { toast.error("Please enter your experience level"); return; }
+    if (!experience.trim()) { toast.error("Please choose your experience level"); return; }
     if (!skill.trim()) { toast.error("Please fill in your skill title first"); return; }
 
     setLoading(true);
-    setSuggestion("");
+    setOptions([]);
 
     try {
       const res = await fetch("/api/suggest-price", {
@@ -46,10 +48,10 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
         body: JSON.stringify({ skill, category, experience, state }),
       });
       const data = await res.json();
-      if (data.suggestion) {
-        setSuggestion(data.suggestion);
+      if (Array.isArray(data.options) && data.options.length) {
+        setOptions(data.options);
       } else {
-        toast.error(data.error || "Failed to get suggestion. Try again.");
+        toast.error(data.error || "Failed to get a suggestion. Try again.");
       }
     } catch {
       toast.error("Something went wrong. Try again.");
@@ -58,6 +60,11 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
     setLoading(false);
   }
 
+  function apply(o: RateOption) {
+    onApply({ rate_type: o.rate_type, rate_min: String(o.min), rate_max: o.max != null ? String(o.max) : "" });
+    setOpen(false);
+    setOptions([]);
+  }
 
   return (
     <div>
@@ -66,7 +73,7 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
       <div className="flex items-center justify-end mb-1.5">
         <button
           type="button"
-          onClick={() => { setOpen(!open); setSuggestion(""); }}
+          onClick={() => { setOpen(!open); setOptions([]); }}
           aria-expanded={open}
           className={buttonAi}
         >
@@ -86,7 +93,7 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
             <div className={`${insetClass} p-4 mb-3 flex flex-col gap-3`}>
               <div>
                 <p className="text-sm font-semibold text-ink">What do others charge?</p>
-                <p className={hintClass}>A fair market range for your skill and state, to start from.</p>
+                <p className={hintClass}>A fair market range for your trade and state, to start from.</p>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -105,58 +112,38 @@ export default function AIPriceSuggester({ skill, category, state, onApply }: Pr
                 </select>
               </div>
 
-              {/* Suggestion result */}
               <AnimatePresence>
-                {suggestion && (
+                {options.length > 0 && (
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="bg-white border border-line rounded-xl p-4"
+                    className="flex flex-col gap-2"
                     aria-live="polite"
                   >
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mb-2">Suggested rate</p>
-                    <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{suggestion}</p>
-                    {(() => {
-                      const lines = suggestion.split("\n").filter(l => l.trim());
-                      const hourly = parseAmounts(lines.find(l => /hourly/i.test(l)));
-                      const project = parseAmounts(lines.find(l => /per\s*project/i.test(l)));
-                      return (
-                        <div className="mt-3 flex gap-2">
-                          {hourly && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onApply({ rate_type: "hourly", rate_min: hourly.min, rate_max: hourly.max });
-                                setOpen(false);
-                                setSuggestion("");
-                              }}
-                              className={`${buttonPrimary} flex-1 h-9 px-3 text-xs`}
-                            >
-                              Use hourly
-                            </button>
-                          )}
-                          {project && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onApply({ rate_type: "project", rate_min: project.min, rate_max: project.max });
-                                setOpen(false);
-                                setSuggestion("");
-                              }}
-                              className={`${buttonSecondary} flex-1 h-9 px-3 text-xs`}
-                            >
-                              Use per project
-                            </button>
-                          )}
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Suggested rates</p>
+                    {options.map((o, i) => (
+                      <div key={o.rate_type} className="bg-white border border-line rounded-xl p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs text-slate-500">{o.label}</p>
+                          <p className="text-sm font-bold text-ink">
+                            {naira(o.min)}{o.max != null && ` – ${naira(o.max)}`}{o.suffix}
+                          </p>
                         </div>
-                      );
-                    })()}
+                        <button
+                          type="button"
+                          onClick={() => apply(o)}
+                          className={`${i === 0 ? buttonPrimary : buttonSecondary} h-9 px-3 text-xs shrink-0`}
+                        >
+                          Use this
+                        </button>
+                      </div>
+                    ))}
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {!suggestion && (
+              {options.length === 0 && (
                 <button
                   type="button"
                   onClick={handleSuggest}

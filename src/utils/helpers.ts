@@ -1,5 +1,5 @@
-import { RATE_TYPES } from "@/constants";
 import { RateType } from "@/types";
+import { rateSuffix } from "@/constants/vocabulary";
 
 export function getCategoryColor(category: string): { bg: string; text: string } {
   const map: Record<string, { bg: string; text: string }> = {
@@ -15,6 +15,9 @@ export function getCategoryColor(category: string): { bg: string; text: string }
     Fashion: { bg: "bg-rose-100", text: "text-rose-700" },
     Trades: { bg: "bg-green-100", text: "text-green-700" },
     "Home Services": { bg: "bg-teal-100", text: "text-teal-700" },
+    "Food & Catering": { bg: "bg-red-100", text: "text-red-700" },
+    "Beauty & Wellness": { bg: "bg-fuchsia-100", text: "text-fuchsia-700" },
+    "Events & Entertainment": { bg: "bg-violet-100", text: "text-violet-700" },
     "Logistics & Delivery": { bg: "bg-sky-100", text: "text-sky-700" },
     "Business & Consulting": { bg: "bg-amber-100", text: "text-amber-700" },
     Education: { bg: "bg-cyan-100", text: "text-cyan-700" },
@@ -78,10 +81,36 @@ export function safeExternalUrl(url: string | null | undefined): string | null {
   }
 }
 
-export function formatWhatsApp(number: string) {
+export function formatWhatsApp(number: string, message?: string) {
   const cleaned = number.replace(/\D/g, "");
   const international = cleaned.startsWith("0") ? "234" + cleaned.slice(1) : cleaned;
-  return `https://wa.me/${international}`;
+  return `https://wa.me/${international}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}
+
+/**
+ * The opening WhatsApp message a client sends from a profile. With the job
+ * they searched for, the conversation starts with the brief already stated;
+ * without one, it still says where the lead came from — which is how a
+ * freelancer learns that SkillFind is sending them work.
+ *
+ * `job` arrives from the URL (?job=), so it's trimmed and capped: anyone can
+ * craft that link, and although the client sees and edits the text before
+ * sending, a page-long prefill would be a nuisance.
+ */
+//
+// Lead-ins are stripped so the brief doesn't repeat itself: "I need a product
+// manager in Lagos" became "I'm looking for: I need a product manager…".
+export function whatsAppIntro(job?: string | null) {
+  const brief = job
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(hi|hello)[,!.\s]+/i, "")
+    .replace(/^(i\s+(really\s+)?(need|want|am looking for)|i'm looking for|looking for|need|want)\s+/i, "")
+    .replace(/[.!?\s]+$/, "")
+    .slice(0, 200);
+  if (!brief) return "Hi, I found your profile on SkillFind and I'd like to ask about your services.";
+  const job1 = brief.charAt(0).toUpperCase() + brief.slice(1);
+  return `Hi, I found your profile on SkillFind.\n\nWhat I need: ${job1}\n\nAre you available?`;
 }
 
 /**
@@ -133,7 +162,9 @@ export function formatPricing(
   rateType: RateType | null | undefined,
   rateMin: number | null | undefined,
   rateMax: number | null | undefined,
-  legacyRate?: string | null
+  legacyRate?: string | null,
+  /** Picks the trade's own unit: ₦30,000/event for a caterer, not /project. */
+  category?: string | null
 ): string {
   if (!rateType) {
     return legacyRate?.trim() ? formatRate(legacyRate) : "Rate on request";
@@ -141,7 +172,7 @@ export function formatPricing(
   if (rateType === "negotiable") return "Negotiable";
   if (rateMin == null) return "Rate on request";
 
-  const suffix = RATE_TYPES.find(t => t.value === rateType)?.suffix ?? "";
+  const suffix = rateSuffix(category, rateType);
   const lo = `₦${rateMin.toLocaleString("en-NG")}`;
   const hi = rateMax != null && rateMax > rateMin
     ? ` – ₦${rateMax.toLocaleString("en-NG")}`

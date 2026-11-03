@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimit } from "@/utils/rateLimit";
 import { groqChat } from "@/utils/groq";
+import { CATEGORIES } from "@/constants";
+import { getVocabulary } from "@/constants/vocabulary";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
@@ -32,11 +34,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { title, tools, skill } = await req.json();
+  const body = await req.json();
+  // All of this lands in a prompt, so it's typed and capped first.
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const title = text(body.title, 150);
+  const tools = text(body.tools, 150);
+  const skill = text(body.skill, 80);
+  const category = CATEGORIES.includes(body.category) ? body.category : "Other";
+  // The trade's own word for a piece of work — "past order" for a baker,
+  // "look" for a makeup artist — so the description reads like theirs.
+  const { work } = getVocabulary(category);
 
-  if (!title?.trim()) {
+  if (!title) {
     return NextResponse.json(
-      { description: "", error: "A project title is required" },
+      { description: "", error: "A title is required" },
       { status: 400 }
     );
   }
@@ -47,18 +58,18 @@ export async function POST(req: NextRequest) {
       messages: [
         {
           role: "system",
-          content: "You write short portfolio project descriptions for Nigerian freelancers. You write in first person, plainly and concretely, and you never use buzzwords like 'passionate', 'cutting-edge' or 'guru'. You return ONLY the description text with no extra commentary, no heading and no quotation marks.",
+          content: "You write short descriptions of past work for Nigerian freelancers and small businesses. You write in first person, plainly and concretely, and you never use buzzwords like 'passionate', 'cutting-edge' or 'guru'. You return ONLY the description text with no extra commentary, no heading and no quotation marks.",
         },
         {
           role: "user",
-          content: `Write a portfolio project description for:
-- Project title: ${title}
-- Freelancer's trade: ${skill || "freelancer"}
-- Tools or materials used: ${tools?.trim() || "not specified"}
+          content: `Write a short description of ${work.a} for this freelancer's profile:
+- What it was: ${title}
+- Freelancer's trade: ${skill || "freelancer"} (${category})
+- Tools, materials or details: ${tools || "not specified"}
 
 Rules:
-- Exactly 2 sentences
-- Sentence 1: what the project was and what I did
+- Exactly 2 sentences, in the everyday words someone in this trade would use
+- Sentence 1: what the ${work.one} was and what I did
 - Sentence 2: the outcome or benefit for the client, kept believable and general
 - Never invent specific numbers, percentages, client names or brand names
 - First person, past tense

@@ -6,6 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
 import { signOut } from "@/utils/auth";
 import { getFreelancers, getUserFreelancerProfile, getPortfolioCount } from "@/utils/storage";
+import { supabase } from "@/utils/supabase";
+import { ALL_CATEGORIES, ALL_STATES, matchFreelancers, MatchQuery } from "@/utils/matching";
 import { Freelancer } from "@/types";
 import { getProfileStrength, ProfileStrength } from "@/utils/profileStrength";
 import { CATEGORIES, NIGERIAN_STATES } from "@/constants";
@@ -17,6 +19,7 @@ import {
   PiArrowRight,
   PiCaretDown,
   PiCircleNotch,
+  PiInfo,
   PiList,
   PiMagnifyingGlass,
   PiMapPin,
@@ -28,8 +31,6 @@ import {
 } from "react-icons/pi";
 import { motion, AnimatePresence } from "framer-motion";
 
-const ALL_CATEGORIES = "All Categories";
-const ALL_STATES = "All States";
 
 // Real requests in the words clients actually use. Clicking one runs it, so
 // they double as a demo of what the search understands — a place, a trade,
@@ -42,15 +43,19 @@ const EXAMPLE_QUERIES = [
   "Maths tutor in Abuja",
 ];
 
-// "designers" should find "Designer". Trimming a trailing s is crude, but the
-// match below is a substring test, so a trimmed stem still hits the full word
-// ("glas" is inside "glass") — it only ever widens a match, never breaks one.
-function toTerms(search: string) {
-  return search
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(t => (t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t));
+// Records what was asked and how well the directory answered (007). Fire
+// and forget: a failed insert — the table not existing yet, a network blip —
+// must never get in the way of the search itself.
+function logSearch(query: string, keywords: string[], q: MatchQuery, result: { total: number; strong: number }, source: "ai" | "fallback") {
+  supabase.from("search_requests").insert({
+    query: query.slice(0, 300),
+    keywords: keywords.slice(0, 10),
+    category: q.category !== ALL_CATEGORIES ? q.category : (q.hintCategory ?? null),
+    state: q.state === ALL_STATES ? null : q.state,
+    result_count: result.total,
+    strong_count: result.strong,
+    source,
+  }).then(({ error }) => { if (error) console.warn("search log skipped:", error.message); });
 }
 
 export default function HomePage() {
@@ -78,6 +83,13 @@ export default function HomePage() {
   // Said out loud when smart matching couldn't run, instead of quietly
   // showing plain results as if they were the AI's answer.
   const [searchNote, setSearchNote] = useState("");
+  // The request that produced the current results, as typed. Kept apart from
+  // aiQuery (the live text box) so editing the box doesn't change the brief
+  // the cards carry through to WhatsApp.
+  const [activeQuery, setActiveQuery] = useState("");
+  // The AI's category guess for the current request. Ranking only — the
+  // chips (and the hard filter behind them) stay on what the visitor chose.
+  const [aiCategory, setAiCategory] = useState<string | null>(null);
 
   useEffect(() => {
     function onScroll() { setScrolled(window.scrollY > 8); }
@@ -101,32 +113,14 @@ export default function HomePage() {
     }
   }, [user]);
 
-  // Keyword matching used to test the whole search string as one substring,
-  // so the AI's ["logo", "branding"] became "logo branding" and matched almost
-  // nobody — a working AI search that returned an empty grid. Each term is now
-  // matched on its own, across bio and category as well as name/skill/city.
-  //
-  // Once a category is chosen, keywords rank instead of filter: "logo" picks
-  // out the logo people inside Design, but a designer whose bio never says
-  // "logo" still shows, just lower. Without a category, keywords are the only
-  // signal, so a listing has to match at least one.
-  //
-  // No re-sort beyond relevance: getFreelancers() already orders by
-  // has_portfolio → is_verified → created_at, and sort is stable, so that
-  // ranking still holds within each relevance tier.
-  const terms = toTerms(search);
-  const filtered = freelancers
-    .filter(f => category === ALL_CATEGORIES || f.category === category)
-    .filter(f => state === ALL_STATES || f.state === state)
-    .map(f => {
-      const haystack = [f.skill, f.name, f.city ?? "", f.bio ?? "", f.category].join(" ").toLowerCase();
-      return { f, score: terms.filter(t => haystack.includes(t)).length };
-    })
-    .filter(({ score }) => terms.length === 0 || category !== ALL_CATEGORIES || score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map(({ f }) => f);
+  // Matching rules live in utils/matching.ts so the grid and the search log
+  // agree on what counted as a match.
+  const matches = matchFreelancers(freelancers, { search, category, state, hintCategory: aiCategory });
+  const strongMatches = matches.filter(m => m.strong);
+  const weakMatches = matches.filter(m => !m.strong);
+  const filtered = matches.map(m => m.freelancer);
 
-  const isFiltering = !!search || category !== ALL_CATEGORIES || state !== ALL_STATES;
+  const isFiltering = !!search || category !== ALL_CATEGORIES || state !== ALL_STATES || !!aiCategory;
 
   // Newest freelancers with a real photo — initials would defeat the point of
   // putting people on the first screen. The row hides itself below three.
@@ -143,6 +137,8 @@ export default function HomePage() {
     setAiQuery("");
     setAiExplanation("");
     setSearchNote("");
+    setActiveQuery("");
+    setAiCategory(null);
   }
 
   async function runSearch(query: string) {
@@ -150,6 +146,7 @@ export default function HomePage() {
     if (!q) return;
 
     setAiQuery(q);
+    setActiveQuery(q);
     setAiSearching(true);
     setAiExplanation("");
     setSearchNote("");
@@ -168,43 +165,94 @@ export default function HomePage() {
         // A 429 comes back with no keywords. Previously that set the search to
         // "" and showed everyone — the query vanished without a word. Fall
         // back to matching what they typed, and say so.
-        setSearch(q);
-        setCategory(ALL_CATEGORIES);
-        setState(ALL_STATES);
+        applySearch(q, { search: q, category: ALL_CATEGORIES, state: ALL_STATES, hintCategory: null }, q.split(/\s+/), "fallback");
         setSearchNote("Smart matching is busy right now — showing plain keyword results instead.");
       } else {
-        setSearch(keywords.join(" "));
-        // AI returns "All" — normalise to the sentinel the filter expects.
-        setCategory(data.category === "All" ? ALL_CATEGORIES : (data.category || ALL_CATEGORIES));
-        setState(data.state || ALL_STATES);
+        applySearch(q, {
+          search: keywords.join(" "),
+          // The AI's category is a hint (see matching.ts); a new AI search
+          // also resets any chip, since the request now describes the job.
+          category: ALL_CATEGORIES,
+          hintCategory: data.category && data.category !== "All" ? data.category : null,
+          state: data.state || ALL_STATES,
+        }, keywords, "ai");
         setAiExplanation(data.explanation || "");
       }
     } catch {
       // Fall back to a plain keyword search — never leave the user stuck.
-      setSearch(q);
+      applySearch(q, { search: q, category, state, hintCategory: null }, q.split(/\s+/), "fallback");
       setSearchNote("Couldn't reach smart matching — showing plain keyword results instead.");
     }
 
     setAiSearching(false);
 
-    // On a phone the grid starts below the fold, so a search that changes it
-    // off-screen looks like nothing happened. Desktop already shows the top
-    // of the grid, and jumping the page there would only be disorienting.
+
     if (window.innerWidth < 768) {
       document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  // A manual filter change makes the AI's read-back ("Looking for logo
-  // designers in Lagos") stale, so it goes as soon as they take over.
+  // Sets the filters and logs the outcome, computed with the same matcher
+  // the grid will render with. Skipped while listings are still loading: an
+  // empty list would log every early search as "nobody fits".
+  function applySearch(raw: string, next: MatchQuery, keywords: string[], source: "ai" | "fallback") {
+    setSearch(next.search);
+    setCategory(next.category);
+    setState(next.state);
+    setAiCategory(next.hintCategory ?? null);
+    if (freelancers.length === 0) return;
+    const result = matchFreelancers(freelancers, next);
+    logSearch(raw, keywords, next, { total: result.length, strong: result.filter(m => m.strong).length }, source);
+  }
+
   function pickCategory(c: string) {
     setCategory(c);
+    setAiCategory(null);
     setAiExplanation("");
   }
 
   function pickState(s: string) {
     setState(s);
     setAiExplanation("");
+  }
+
+  // One grid, rendered for strong and weaker matches alike. Reasons and the
+  // request only travel with a card while a search or filter is active.
+  function renderGrid(list: typeof matches) {
+    return (
+      <motion.div
+        layout
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        initial="hidden"
+        animate="visible"
+        variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.04 } } }}
+      >
+        {/* popLayout removes an exiting card from the grid immediately so the
+            remaining cards can reflow into its space, rather than sitting in
+            an empty gap until the fade-out finishes. */}
+        <AnimatePresence mode="popLayout">
+          {list.map(({ freelancer: f, reasons }) => (
+            <motion.div
+              key={f.id}
+              layout
+              className="h-full"
+              variants={{
+                hidden: { opacity: 0, y: 16 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.25 } },
+              }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
+            >
+              <FreelancerCard
+                freelancer={f}
+                onClick={() => setSelected(f)}
+                reasons={isFiltering ? reasons : undefined}
+                job={activeQuery || undefined}
+              />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </motion.div>
+    );
   }
 
   const chipBase = "shrink-0 flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-sm font-medium transition-colors cursor-pointer";
@@ -658,6 +706,7 @@ export default function HomePage() {
               <h3 className="font-bricolage font-bold text-xl text-ink mt-4">No one matches that yet</h3>
               <p className="text-sm text-slate-500 mt-2 max-w-sm mx-auto">
                 Try describing the job more broadly, or search across all of Nigeria instead of one state.
+                {activeQuery && " We've noted your request — it tells us which professionals to invite next."}
               </p>
               <button
                 onClick={clearAll}
@@ -667,36 +716,36 @@ export default function HomePage() {
               </button>
             </motion.div>
           ) : (
-            <motion.div
-              layout
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: {},
-                visible: { transition: { staggerChildren: 0.04 } },
-              }}
-            >
-              {/* popLayout removes an exiting card from the grid immediately so the
-                  remaining cards can reflow into its space, rather than sitting in
-                  an empty gap until the fade-out finishes. */}
-              <AnimatePresence mode="popLayout">
-                {filtered.map(f => (
-                  <motion.div
-                    key={f.id}
-                    layout
-                    className="h-full"
-                    variants={{
-                      hidden: { opacity: 0, y: 16 },
-                      visible: { opacity: 1, y: 0, transition: { duration: 0.25 } },
-                    }}
-                    exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-                  >
-                    <FreelancerCard freelancer={f} onClick={() => setSelected(f)} />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </motion.div>
+            <div className="flex flex-col gap-8">
+              {/* Nothing truly fits, but the filters left some people: say
+                  so plainly instead of presenting them as matches. */}
+              {activeQuery && strongMatches.length === 0 && (
+                <div className="flex gap-3 items-start bg-white border border-line rounded-2xl px-4 py-3.5">
+                  <PiInfo size={20} className="text-ink shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="text-sm text-slate-600">
+                    <span className="font-semibold text-ink">No strong match for this request yet.</span>{" "}
+                    These are the closest professionals we have. We&apos;ve noted your request — it tells
+                    us which professionals to invite next.
+                  </p>
+                </div>
+              )}
+
+              {strongMatches.length > 0 && renderGrid(strongMatches)}
+
+              {weakMatches.length > 0 && (
+                <div>
+                  {strongMatches.length > 0 && (
+                    <div className="flex items-center gap-3 mb-4" role="separator">
+                      <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 shrink-0">
+                        Not an exact match{category !== ALL_CATEGORIES ? ` · also in ${category}` : ""}
+                      </span>
+                      <span className="flex-1 h-px bg-line" aria-hidden="true" />
+                    </div>
+                  )}
+                  {renderGrid(weakMatches)}
+                </div>
+              )}
+            </div>
           )}
         </main>
       </section>

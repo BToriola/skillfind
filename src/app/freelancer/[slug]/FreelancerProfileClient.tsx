@@ -21,7 +21,7 @@ import { supabase } from "@/utils/supabase";
 import { useAuth } from "@/context/AuthContext";
 import toast from "react-hot-toast";
 import PortfolioSection from "@/components/PortfolioSection";
-import { formatPricing, formatWhatsApp, getCategoryColor, getInitials, safeExternalUrl, formatLocation } from "@/utils/helpers";
+import { formatPricing, formatWhatsApp, getCategoryColor, getInitials, safeExternalUrl, formatLocation, whatsAppIntro } from "@/utils/helpers";
 import StarRating from "@/components/StarRating";
 import CategoryIcon from "@/components/CategoryIcon";
 import Logo from "@/components/Logo";
@@ -42,7 +42,6 @@ type Review = {
   rating: number;
   comment: string;
   created_at: string;
-  profiles: { email: string };
 };
 
 function BioText({ bio }: { bio: string }) {
@@ -92,8 +91,11 @@ function SkillChips({ chips }: { chips: string[] }) {
 
 export default function FreelancerProfileClient({
   freelancer,
+  job = null,
 }: {
   freelancer: Freelancer;
+  /** The request the client searched for, if they arrived from a search. */
+  job?: string | null;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -122,7 +124,9 @@ export default function FreelancerProfileClient({
     Promise.resolve().then(() => setLoadingReviews(true));
     const { data } = await supabase
       .from("reviews")
-      .select("*, profiles(email)")
+      // No profiles(email) embed: reviewers are shown anonymously, and the
+      // embed sent every reviewer's email to every visitor's browser.
+      .select("*")
       .eq("freelancer_id", freelancer.id)
       .order("created_at", { ascending: false });
 
@@ -265,13 +269,13 @@ export default function FreelancerProfileClient({
               <div className={`${insetClass} px-4 py-3 mt-4`}>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">Rate</p>
                 <p className="font-bricolage font-bold text-2xl text-brand leading-tight mt-0.5">
-                  {formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate)}
+                  {formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate, freelancer.category)}
                 </p>
               </div>
 
               {/* Primary CTA — the WhatsApp mark says where the tap goes. */}
               <a
-                href={formatWhatsApp(freelancer.whatsapp)}
+                href={formatWhatsApp(freelancer.whatsapp, whatsAppIntro(job))}
                 target="_blank"
                 rel="noreferrer"
                 className={`${buttonPrimary} w-full h-13 text-[15px] mt-4`}
@@ -318,7 +322,7 @@ export default function FreelancerProfileClient({
             )}
 
             <motion.div {...enter(0.1)}>
-              <PortfolioSection freelancerId={freelancer.id} canEdit={isOwnProfile} />
+              <PortfolioSection freelancerId={freelancer.id} canEdit={isOwnProfile} category={freelancer.category} skill={freelancer.skill} />
             </motion.div>
 
             {/* Reviews */}

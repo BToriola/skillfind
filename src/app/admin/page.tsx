@@ -444,21 +444,24 @@ export default function AdminPage() {
               placeholder="Search by name, skill or state..."
               className="w-full max-w-md px-4 py-2.5 text-sm border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100"
             />
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <table className="w-full text-sm">
+            {/* overflow-x-auto, not overflow-hidden: hidden clipped the Actions
+                column off the right edge on narrow screens, with no way to
+                scroll to it. min-w stops columns crushing before it scrolls. */}
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-slate-50">
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Freelancer</th>
-                    <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden md:table-cell">Category</th>
+                    <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Category</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">State</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">Joined</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-                    <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+                    <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide sticky right-0 bg-slate-50 max-lg:border-l max-lg:border-gray-100">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredFreelancers.map((f, i) => (
-                    <tr key={f.id} className={`border-b border-gray-50 hover:bg-slate-50 transition ${i % 2 === 0 ? "" : "bg-slate-50/30"}`}>
+                    <tr key={f.id} className={`border-b border-gray-50 hover:bg-slate-50 transition ${i % 2 === 0 ? "bg-white" : "bg-[#fbfcfd]"}`}>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           {f.avatar_url ? (
@@ -470,11 +473,11 @@ export default function AdminPage() {
                           )}
                           <div>
                             <p className="font-semibold text-slate-900">{f.name}</p>
-                            <p className="text-xs text-slate-500">{f.skill}</p>
+                            <p className="text-xs text-slate-500 line-clamp-2 max-w-60">{f.skill}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden md:table-cell">
+                      <td className="px-6 py-4">
                         <select
                           value={f.category}
                           disabled={savingCategoryId === f.id}
@@ -511,8 +514,8 @@ export default function AdminPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="px-6 py-4 sticky right-0 bg-inherit max-lg:border-l max-lg:border-gray-100">
+                        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                           <button
                             onClick={() => toggleApproval(f)}
                             className={`text-xs font-medium px-3 py-1.5 rounded-lg border-none cursor-pointer transition ${
@@ -678,20 +681,23 @@ export default function AdminPage() {
               placeholder="Search by email or name..."
               className="w-full max-w-md px-4 py-2.5 text-sm border border-gray-200 rounded-xl outline-none focus:border-green-500 focus:ring-3 focus:ring-green-100"
             />
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <table className="w-full text-sm">
+            {/* overflow-x-auto, not overflow-hidden: hidden clipped the Actions
+                column off the right edge on narrow screens, with no way to
+                scroll to it. min-w stops columns crushing before it scrolls. */}
+            <div className="bg-white rounded-2xl border border-gray-200 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-slate-50">
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">User</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden md:table-cell">Business</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">Joined</th>
-                    <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+                    <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide sticky right-0 bg-slate-50 max-lg:border-l max-lg:border-gray-100">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.map((u, i) => (
-                    <tr key={u.id} className={`border-b border-gray-50 hover:bg-slate-50 transition ${i % 2 === 0 ? "" : "bg-slate-50/30"}`}>
+                    <tr key={u.id} className={`border-b border-gray-50 hover:bg-slate-50 transition ${i % 2 === 0 ? "bg-white" : "bg-[#fbfcfd]"}`}>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
@@ -714,7 +720,7 @@ export default function AdminPage() {
                       <td className="px-6 py-4 text-slate-500 text-xs hidden lg:table-cell">
                         {new Date(u.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right sticky right-0 bg-inherit max-lg:border-l max-lg:border-gray-100">
                         {u.role !== "admin" && (
                           <button
                             onClick={() => deleteUser(u.id)}

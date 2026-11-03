@@ -20,6 +20,7 @@ import { getInitials, getCategoryColor, toPricingPayload } from "@/utils/helpers
 
 import { CATEGORIES, NIGERIAN_STATES } from "@/constants";
 import { inputClass } from "@/styles/ui";
+import { getVocabulary } from "@/constants/vocabulary";
 
 
 
@@ -373,7 +374,7 @@ function ProfileContent() {
                 value={form.skill}
                 onChange={handleChange}
                 maxLength={60}
-                placeholder="e.g. Graphic Designer"
+                placeholder={getVocabulary(form.category).skillPlaceholder}
                 className={inputClass}
                 required
               />
@@ -419,10 +420,14 @@ function ProfileContent() {
               name={form.name}
               skill={form.skill}
               state={form.state}
+              category={form.category}
               onGenerated={(bio) => setForm({ ...form, bio })}
             />
+            {/* id="bio" is what the bio writer's label points at. */}
             <textarea
+              id="bio"
               name="bio"
+              placeholder={getVocabulary(form.category).bioPlaceholder}
               value={form.bio}
               onChange={handleChange}
               rows={4}
@@ -441,6 +446,7 @@ function ProfileContent() {
               value={{ rate_type: form.rate_type, rate_min: form.rate_min, rate_max: form.rate_max }}
               onChange={(next) => setForm({ ...form, ...next })}
               inputClass={inputClass}
+              category={form.category}
             />
           </div>
 
@@ -512,6 +518,7 @@ function ProfileContent() {
             <PortfolioSection
               freelancerId={freelancer.id}
               canEdit={true}
+              category={form.category}
               skill={form.skill}
               autoOpenForm={isNew}
               openFormSignal={openFormSignal}

@@ -5,15 +5,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { PiCircleNotch, PiPencilSimpleLine } from "react-icons/pi";
 import toast from "react-hot-toast";
 import { inputClass, buttonAi, buttonDark, hintClass, insetClass, labelClass } from "@/styles/ui";
+import { getVocabulary } from "@/constants/vocabulary";
 
 type Props = {
   name: string;
   skill: string;
   state: string;
+  /** Words the "top strength" example in the trade's terms. */
+  category?: string;
   onGenerated: (bio: string) => void;
 };
 
-export default function AIBioGenerator({ name, skill, state, onGenerated }: Props) {
+export default function AIBioGenerator({ name, skill, state, category, onGenerated }: Props) {
   const [open, setOpen] = useState(false);
   const [experience, setExperience] = useState("");
   const [strength, setStrength] = useState("");
@@ -104,7 +107,7 @@ export default function AIBioGenerator({ name, skill, state, onGenerated }: Prop
                   id="bio-strength"
                   value={strength}
                   onChange={e => setStrength(e.target.value)}
-                  placeholder="e.g. building fast React apps, logo design for startups"
+                  placeholder={getVocabulary(category).strengthPlaceholder}
                   className={inputClass}
                 />
               </div>

@@ -1,12 +1,17 @@
 // "Other" stays last — it's the fallback option in every category dropdown.
-// Adding here is enough: getCategoryColor() gives the badge its colour and
-// the smart-search prompt builds its list from this array.
+// Adding here is enough for the category to work everywhere. To make it feel
+// native, also give it a colour (getCategoryColor), an icon (CategoryIcon)
+// and its own wording (constants/vocabulary.ts) — each falls back if missing.
+//
+// Food & Catering, Beauty & Wellness and Events & Entertainment were added
+// after bakers, MCs and planners had nowhere to go but "Other".
 export const CATEGORIES = [
   // Creative / digital
   "Technology", "Design", "Writing", "Marketing",
   "Video & Animation", "Photography", "Fashion",
   // Hands-on / local services
-  "Trades", "Home Services", "Logistics & Delivery",
+  "Trades", "Home Services", "Food & Catering", "Beauty & Wellness",
+  "Events & Entertainment", "Logistics & Delivery",
   // Professional
   "Business & Consulting", "Education",
   "Other",

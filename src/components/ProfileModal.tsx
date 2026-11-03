@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/utils/supabase";
 import { Freelancer } from "@/types";
-import { getCategoryColor, getInitials, formatWhatsApp, formatPricing, safeExternalUrl, formatLocation } from "@/utils/helpers";
+import { getCategoryColor, getInitials, formatWhatsApp, formatPricing, safeExternalUrl, formatLocation, whatsAppIntro } from "@/utils/helpers";
 import StarRating from "@/components/StarRating";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, MapPin, ExternalLink, MessageCircle, Star } from "lucide-react";
@@ -18,7 +18,6 @@ type Review = {
   rating: number;
   comment: string;
   created_at: string;
-  profiles: { email: string };
 };
 
 interface ProfileModalProps {
@@ -50,7 +49,9 @@ export default function ProfileModal({ freelancer, onClose }: ProfileModalProps)
     Promise.resolve().then(() => setLoadingReviews(true));
     const { data } = await supabase
       .from("reviews")
-      .select("*, profiles(email)")
+      // No profiles(email) embed: reviewers are shown anonymously, and the
+      // embed sent every reviewer's email to every visitor's browser.
+      .select("*")
       .eq("freelancer_id", freelancer.id)
       .order("created_at", { ascending: false });
 
@@ -184,7 +185,7 @@ export default function ProfileModal({ freelancer, onClose }: ProfileModalProps)
             <div className="flex gap-3">
               <div className="flex-1 bg-slate-50 rounded-xl p-4">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Rate</p>
-                <p className="text-sm font-bold text-slate-900">{formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate)}</p>
+                <p className="text-sm font-bold text-slate-900">{formatPricing(freelancer.rate_type, freelancer.rate_min, freelancer.rate_max, freelancer.rate, freelancer.category)}</p>
               </div>
               {portfolioUrl && (
                 <div className="flex-1 bg-slate-50 rounded-xl p-4">
@@ -197,7 +198,7 @@ export default function ProfileModal({ freelancer, onClose }: ProfileModalProps)
             </div>
 
             {/* WhatsApp CTA */}
-            <motion.a href={formatWhatsApp(freelancer.whatsapp)} target="_blank" rel="noreferrer"
+            <motion.a href={formatWhatsApp(freelancer.whatsapp, whatsAppIntro())} target="_blank" rel="noreferrer"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               className="flex items-center justify-center gap-2 w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-green-600/10">
