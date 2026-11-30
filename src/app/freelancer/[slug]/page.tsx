@@ -64,7 +64,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${freelancer.name} — ${freelancer.skill} in ${location} | SkillFind`,
     description: freelancer.bio,
+    // The profile without its query string. Search links add ?job=&sid=, and
+    // each variation would otherwise look like a separate page to Google.
+    // Relative, so it resolves against metadataBase (NEXT_PUBLIC_SITE_URL).
+    alternates: { canonical: `/freelancer/${slug}` },
     openGraph: {
+      url: `/freelancer/${slug}`,
       title: `${freelancer.name} | SkillFind 🇳🇬`,
       description: `${freelancer.skill} based in ${location}, Nigeria. ${freelancer.bio}`,
       images: freelancer.avatar_url
