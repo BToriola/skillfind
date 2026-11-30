@@ -28,10 +28,20 @@ type Review = {
   profiles: { email: string };
 };
 
+// Last 30 days of WhatsApp taps (009). null until that migration is applied.
+type ContactStats = {
+  taps: number;
+  /** Searches carrying a search id — the ones that could be linked to a tap. */
+  searches: number;
+  searchesWithContact: number;
+  byFreelancer: Record<string, number>;
+};
+
 type Stats = {
   totalFreelancers: number;
   totalUsers: number;
   totalReviews: number;
+  contacts: ContactStats | null;
   byCategory: Record<string, number>;
   byState: Record<string, number>;
 };
@@ -62,11 +72,14 @@ export default function AdminPage() {
 
   const fetchAll = useCallback(async () => {
     Promise.resolve().then(() => setLoading(true));
+    const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const [
       { data: freelancerData },
       { data: userData },
       { data: reviewData },
       { data: verificationData },
+      tapsRes,
+      searchesRes,
     ] = await Promise.all([
       supabase.from("freelancers").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
@@ -75,6 +88,12 @@ export default function AdminPage() {
         .from("verification_requests")
         .select("*, freelancers(name, skill, avatar_url, slug)")
         .order("created_at", { ascending: false }),
+      // Contact activity, last 30 days (009). Supabase caps a response at
+      // 1,000 rows by default — plenty for now; past that, move this count
+      // into a SQL view or RPC instead of tallying rows here.
+      supabase.from("contact_taps").select("freelancer_id, search_id").gte("created_at", since30),
+      supabase.from("search_requests").select("id", { count: "exact", head: true })
+        .gte("created_at", since30).not("search_id", "is", null),
     ]);
 
     const f = freelancerData || [];
@@ -95,10 +114,26 @@ export default function AdminPage() {
       byState[fr.state] = (byState[fr.state] || 0) + 1;
     });
 
+    // Either query failing (most likely: 009 not applied yet) hides the
+    // panel rather than showing zeros that look like real data.
+    let contacts: ContactStats | null = null;
+    if (!tapsRes.error && !searchesRes.error) {
+      const taps = tapsRes.data || [];
+      const byFreelancer: Record<string, number> = {};
+      for (const t of taps) byFreelancer[t.freelancer_id] = (byFreelancer[t.freelancer_id] || 0) + 1;
+      contacts = {
+        taps: taps.length,
+        searches: searchesRes.count ?? 0,
+        searchesWithContact: new Set(taps.map(t => t.search_id).filter(Boolean)).size,
+        byFreelancer,
+      };
+    }
+
     setStats({
       totalFreelancers: f.length,
       totalUsers: u.length,
       totalReviews: r.length,
+      contacts,
       byCategory,
       byState,
     });
@@ -389,6 +424,74 @@ export default function AdminPage() {
               ))}
             </div>
 
+            {/* Contact activity */}
+            {stats.contacts ? (() => {
+              const c = stats.contacts;
+              const approved = freelancers.filter(fr => fr.is_approved);
+              const top = approved
+                .filter(fr => c.byFreelancer[fr.id])
+                .sort((a, b) => c.byFreelancer[b.id] - c.byFreelancer[a.id])
+                .slice(0, 5);
+              const untouched = approved.filter(fr => !c.byFreelancer[fr.id]);
+              const rate = c.searches ? Math.round((c.searchesWithContact / c.searches) * 100) : null;
+              return (
+                <div className="bg-white rounded-2xl border border-gray-200 p-6">
+                  <div className="flex items-baseline justify-between gap-4 flex-wrap mb-4">
+                    <h3 className="font-bricolage font-bold text-slate-900">Contact activity · last 30 days</h3>
+                    <p className="text-xs text-slate-500">A tap means a client opened WhatsApp to message them — not proof a message was sent.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div className="border border-gray-100 rounded-xl p-4">
+                      <p className="text-3xl font-extrabold text-slate-900">{c.taps}</p>
+                      <p className="text-sm text-slate-500">WhatsApp taps</p>
+                    </div>
+                    <div className="border border-gray-100 rounded-xl p-4">
+                      <p className="text-3xl font-extrabold text-slate-900">{c.searches}</p>
+                      <p className="text-sm text-slate-500">Searches</p>
+                    </div>
+                    <div className="border border-gray-100 rounded-xl p-4">
+                      <p className="text-3xl font-extrabold text-slate-900">{rate === null ? "—" : `${rate}%`}</p>
+                      <p className="text-sm text-slate-500">of searches led to a contact</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Most contacted</p>
+                      {top.length === 0 ? (
+                        <p className="text-sm text-slate-500">No taps yet.</p>
+                      ) : (
+                        <ul className="flex flex-col gap-2">
+                          {top.map(fr => (
+                            <li key={fr.id} className="flex items-center justify-between gap-3 text-sm">
+                              <span className="truncate"><span className="font-semibold text-slate-900">{fr.name}</span> <span className="text-slate-500">· {fr.skill}</span></span>
+                              <span className="font-bold text-slate-900 shrink-0">{c.byFreelancer[fr.id]}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        Not contacted yet · {untouched.length} of {approved.length} live listings
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {untouched.slice(0, 8).map(fr => fr.name).join(", ")}
+                        {untouched.length > 8 && ` and ${untouched.length - 8} more`}
+                        {untouched.length === 0 && "Everyone has been contacted at least once."}
+                      </p>
+                      {untouched.length > 0 && (
+                        <p className="text-xs text-slate-500 mt-2">These are the profiles to help first — usually missing photos of real work.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-6 text-sm text-slate-500">
+                Contact tracking starts once <span className="font-mono">009_contact_taps.sql</span> is applied in Supabase.
+              </div>
+            )}
+
             {/* Category Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="bg-white rounded-2xl border border-gray-200 p-6">
@@ -456,6 +559,7 @@ export default function AdminPage() {
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">State</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">Joined</th>
                     <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                    <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap" title="WhatsApp taps in the last 30 days">Contacts (30d)</th>
                     <th className="text-right px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide sticky right-0 bg-slate-50 max-lg:border-l max-lg:border-gray-100">Actions</th>
                   </tr>
                 </thead>
@@ -513,6 +617,9 @@ export default function AdminPage() {
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="px-6 py-4 text-right font-semibold text-slate-900 tabular-nums">
+                        {stats?.contacts ? (stats.contacts.byFreelancer[f.id] ?? 0) : "—"}
                       </td>
                       <td className="px-6 py-4 sticky right-0 bg-inherit max-lg:border-l max-lg:border-gray-100">
                         <div className="flex items-center justify-end gap-2 whitespace-nowrap">

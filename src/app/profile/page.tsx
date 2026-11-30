@@ -12,6 +12,7 @@ import AIPriceSuggester from "@/components/AIPriceSuggester";
 import PortfolioSection from "@/components/PortfolioSection";
 import PricingFields from "@/components/PricingFields";
 import ProfileStrength from "@/components/ProfileStrength";
+import ContactStat from "@/components/ContactStat";
 import VerificationSection from "@/components/VerificationSection";
 import { AlertTriangle, Loader2, Link2, Copy, Check, MessageCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -260,6 +261,8 @@ function ProfileContent() {
             onAddProject={handleJumpToPortfolio}
           />
         )}
+
+        {freelancer && <ContactStat freelancerId={freelancer.id} />}
 
         {/* Share link — this is the actual pitch: a page you can send a
             client instead of the Share button, which only ever lived on

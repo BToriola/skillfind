@@ -7,6 +7,7 @@ import { supabase } from "@/utils/supabase";
 import { Freelancer } from "@/types";
 import { getCategoryColor, getInitials, formatWhatsApp, formatPricing, safeExternalUrl, formatLocation, whatsAppIntro } from "@/utils/helpers";
 import StarRating from "@/components/StarRating";
+import { logContactTap } from "@/utils/contactTracking";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, MapPin, ExternalLink, MessageCircle, Star } from "lucide-react";
 import toast from "react-hot-toast";
@@ -199,6 +200,7 @@ export default function ProfileModal({ freelancer, onClose }: ProfileModalProps)
 
             {/* WhatsApp CTA */}
             <motion.a href={formatWhatsApp(freelancer.whatsapp, whatsAppIntro())} target="_blank" rel="noreferrer"
+              onClick={() => { if (!isOwnProfile) logContactTap(freelancer.id, "modal"); }}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               className="flex items-center justify-center gap-2 w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm rounded-xl transition shadow-lg shadow-green-600/10">

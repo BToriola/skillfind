@@ -25,6 +25,7 @@ import { formatPricing, formatWhatsApp, getCategoryColor, getInitials, safeExter
 import StarRating from "@/components/StarRating";
 import CategoryIcon from "@/components/CategoryIcon";
 import Logo from "@/components/Logo";
+import { logContactTap } from "@/utils/contactTracking";
 import {
   inputClass,
   buttonDark,
@@ -92,10 +93,13 @@ function SkillChips({ chips }: { chips: string[] }) {
 export default function FreelancerProfileClient({
   freelancer,
   job = null,
+  searchId = null,
 }: {
   freelancer: Freelancer;
   /** The request the client searched for, if they arrived from a search. */
   job?: string | null;
+  /** The search that led here, if any — attached to a WhatsApp tap. */
+  searchId?: string | null;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -112,6 +116,11 @@ export default function FreelancerProfileClient({
   const badgeColor = `${bg} ${text}`;
   const isOwnProfile = user?.id === freelancer.user_id;
   const canReview = user && !isOwnProfile && !userReview;
+  // The viewer's own review is shown separately above the list, so the list
+  // holds everyone else's. "No reviews yet" must test ALL reviews, not this
+  // list — testing the list showed "No reviews yet · Be the first" directly
+  // under the viewer's own, only review.
+  const otherReviews = reviews.filter(r => r.reviewer_id !== user?.id);
   const skillChips = splitSkills(freelancer.skill);
   const portfolioUrl = safeExternalUrl(freelancer.portfolio);
   const videoUrl = safeExternalUrl(freelancer.video_intro);
@@ -276,6 +285,8 @@ export default function FreelancerProfileClient({
               {/* Primary CTA — the WhatsApp mark says where the tap goes. */}
               <a
                 href={formatWhatsApp(freelancer.whatsapp, whatsAppIntro(job))}
+                // A freelancer checking their own button isn't a client.
+                onClick={() => { if (!isOwnProfile) logContactTap(freelancer.id, "profile", searchId); }}
                 target="_blank"
                 rel="noreferrer"
                 className={`${buttonPrimary} w-full h-13 text-[15px] mt-4`}
@@ -402,7 +413,7 @@ export default function FreelancerProfileClient({
                     </div>
                   ))}
                 </div>
-              ) : reviews.filter(r => r.reviewer_id !== user?.id).length === 0 ? (
+              ) : reviews.length === 0 ? (
                 <div className="text-center py-8 flex flex-col items-center">
                   <PiStar className="text-slate-300 mb-3" size={32} aria-hidden="true" />
                   <p className="text-sm font-medium text-ink mb-1">No reviews yet</p>
@@ -412,10 +423,9 @@ export default function FreelancerProfileClient({
                       : "Reviews help freelancers get hired faster"}
                   </p>
                 </div>
-              ) : (
+              ) : otherReviews.length > 0 && (
                 <div className="flex flex-col gap-3">
-                  {reviews
-                    .filter(r => r.reviewer_id !== user?.id)
+                  {otherReviews
                     .map((review, i) => (
                       <motion.div
                         key={review.id}

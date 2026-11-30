@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { formatLocation } from "@/utils/helpers";
 import FreelancerProfileClient from "./FreelancerProfileClient";
+import { cleanSearchId } from "@/utils/contactTracking";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -14,7 +15,9 @@ type Props = {
   params: Promise<{ slug: string }>;
   // ?job= is the request the client searched for on the homepage; it is
   // used only to pre-write the WhatsApp message, never rendered as HTML.
-  searchParams: Promise<{ job?: string | string[] }>;
+  // ?sid= links this visit to that search, so a WhatsApp tap here can be
+  // counted against it (009). Validated before use.
+  searchParams: Promise<{ job?: string | string[]; sid?: string | string[] }>;
 };
 
 // Cached per request so generateMetadata and the page share one query.
@@ -79,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function FreelancerPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { job } = await searchParams;
+  const { job, sid } = await searchParams;
   const freelancer = await getFreelancer(slug);
 
   if (!freelancer) notFound();
@@ -123,7 +126,7 @@ export default async function FreelancerPage({ params, searchParams }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <FreelancerProfileClient freelancer={freelancer} job={typeof job === "string" ? job : null} />
+      <FreelancerProfileClient freelancer={freelancer} job={typeof job === "string" ? job : null} searchId={cleanSearchId(sid)} />
     </>
   );
 }

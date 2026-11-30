@@ -7,6 +7,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { signOut } from "@/utils/auth";
 import { getFreelancers, getUserFreelancerProfile, getPortfolioCount } from "@/utils/storage";
 import { supabase } from "@/utils/supabase";
+import { newSearchId } from "@/utils/contactTracking";
 import { ALL_CATEGORIES, ALL_STATES, matchFreelancers, MatchQuery } from "@/utils/matching";
 import { Freelancer } from "@/types";
 import { getProfileStrength, ProfileStrength } from "@/utils/profileStrength";
@@ -44,9 +45,11 @@ const EXAMPLE_QUERIES = [
 ];
 
 // Records what was asked and how well the directory answered (007). Fire
-// and forget: a failed insert — the table not existing yet, a network blip —
-// must never get in the way of the search itself.
-function logSearch(query: string, keywords: string[], q: MatchQuery, result: { total: number; strong: number }, source: "ai" | "fallback") {
+// and forget: a failed insert (a network blip, say) must never get in the
+// way of the search itself.
+//
+// search_id links this search to any WhatsApp taps it leads to (009).
+function logSearch(query: string, keywords: string[], q: MatchQuery, result: { total: number; strong: number }, source: "ai" | "fallback", searchId: string | null) {
   supabase.from("search_requests").insert({
     query: query.slice(0, 300),
     keywords: keywords.slice(0, 10),
@@ -55,6 +58,7 @@ function logSearch(query: string, keywords: string[], q: MatchQuery, result: { t
     result_count: result.total,
     strong_count: result.strong,
     source,
+    search_id: searchId,
   }).then(({ error }) => { if (error) console.warn("search log skipped:", error.message); });
 }
 
@@ -87,6 +91,9 @@ export default function HomePage() {
   // aiQuery (the live text box) so editing the box doesn't change the brief
   // the cards carry through to WhatsApp.
   const [activeQuery, setActiveQuery] = useState("");
+  // Random id for the current search; carried to profiles so a WhatsApp tap
+  // can be counted against the search that found that freelancer.
+  const [activeSearchId, setActiveSearchId] = useState<string | null>(null);
   // The AI's category guess for the current request. Ranking only — the
   // chips (and the hard filter behind them) stay on what the visitor chose.
   const [aiCategory, setAiCategory] = useState<string | null>(null);
@@ -138,6 +145,7 @@ export default function HomePage() {
     setAiExplanation("");
     setSearchNote("");
     setActiveQuery("");
+    setActiveSearchId(null);
     setAiCategory(null);
   }
 
@@ -147,6 +155,8 @@ export default function HomePage() {
 
     setAiQuery(q);
     setActiveQuery(q);
+    const searchId = newSearchId();
+    setActiveSearchId(searchId);
     setAiSearching(true);
     setAiExplanation("");
     setSearchNote("");
@@ -165,7 +175,7 @@ export default function HomePage() {
         // A 429 comes back with no keywords. Previously that set the search to
         // "" and showed everyone — the query vanished without a word. Fall
         // back to matching what they typed, and say so.
-        applySearch(q, { search: q, category: ALL_CATEGORIES, state: ALL_STATES, hintCategory: null }, q.split(/\s+/), "fallback");
+        applySearch(q, { search: q, category: ALL_CATEGORIES, state: ALL_STATES, hintCategory: null }, q.split(/\s+/), "fallback", searchId);
         setSearchNote("Smart matching is busy right now — showing plain keyword results instead.");
       } else {
         applySearch(q, {
@@ -175,12 +185,12 @@ export default function HomePage() {
           category: ALL_CATEGORIES,
           hintCategory: data.category && data.category !== "All" ? data.category : null,
           state: data.state || ALL_STATES,
-        }, keywords, "ai");
+        }, keywords, "ai", searchId);
         setAiExplanation(data.explanation || "");
       }
     } catch {
       // Fall back to a plain keyword search — never leave the user stuck.
-      applySearch(q, { search: q, category, state, hintCategory: null }, q.split(/\s+/), "fallback");
+      applySearch(q, { search: q, category, state, hintCategory: null }, q.split(/\s+/), "fallback", searchId);
       setSearchNote("Couldn't reach smart matching — showing plain keyword results instead.");
     }
 
@@ -195,14 +205,14 @@ export default function HomePage() {
   // Sets the filters and logs the outcome, computed with the same matcher
   // the grid will render with. Skipped while listings are still loading: an
   // empty list would log every early search as "nobody fits".
-  function applySearch(raw: string, next: MatchQuery, keywords: string[], source: "ai" | "fallback") {
+  function applySearch(raw: string, next: MatchQuery, keywords: string[], source: "ai" | "fallback", searchId: string | null) {
     setSearch(next.search);
     setCategory(next.category);
     setState(next.state);
     setAiCategory(next.hintCategory ?? null);
     if (freelancers.length === 0) return;
     const result = matchFreelancers(freelancers, next);
-    logSearch(raw, keywords, next, { total: result.length, strong: result.filter(m => m.strong).length }, source);
+    logSearch(raw, keywords, next, { total: result.length, strong: result.filter(m => m.strong).length }, source, searchId);
   }
 
   function pickCategory(c: string) {
@@ -247,6 +257,7 @@ export default function HomePage() {
                 onClick={() => setSelected(f)}
                 reasons={isFiltering ? reasons : undefined}
                 job={activeQuery || undefined}
+                searchId={activeSearchId ?? undefined}
               />
             </motion.div>
           ))}

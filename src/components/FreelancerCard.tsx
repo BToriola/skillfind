@@ -13,6 +13,14 @@ import { workCount } from "@/constants/vocabulary";
 // Flat on purpose: hover darkens the border and nudges the arrow. No drop
 // shadow and no lift — those read as generic template chrome, and a lifted
 // card in a dense grid overlaps its neighbours' borders.
+function profileHref(slug: string, job?: string, searchId?: string) {
+  const params = new URLSearchParams();
+  if (job) params.set("job", job);
+  if (job && searchId) params.set("sid", searchId);
+  const qs = params.toString();
+  return `/freelancer/${slug}${qs ? `?${qs}` : ""}`;
+}
+
 const cardClass =
   "group h-full w-full text-left bg-white border border-line hover:border-ink rounded-2xl p-5 flex flex-col cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
@@ -25,9 +33,11 @@ type Props = {
   /** The request as the client typed it. Carried to the profile as ?job= so
    *  the WhatsApp message there opens with the brief already written. */
   job?: string;
+  /** The current search's id, so a WhatsApp tap on the profile counts against it. */
+  searchId?: string;
 };
 
-export default function FreelancerCard({ freelancer, onClick, reasons, job }: Props) {
+export default function FreelancerCard({ freelancer, onClick, reasons, job, searchId }: Props) {
   const { bg, text } = getCategoryColor(freelancer.category);
 
   const hasLocation = !!freelancer.state?.trim();
@@ -122,7 +132,7 @@ export default function FreelancerCard({ freelancer, onClick, reasons, job }: Pr
   // to the modal, as before, via a keyboard-operable div.
   if (freelancer.slug) {
     return (
-      <Link href={`/freelancer/${freelancer.slug}${job ? `?job=${encodeURIComponent(job)}` : ""}`} className={cardClass}>
+      <Link href={profileHref(freelancer.slug, job, searchId)} className={cardClass}>
         {body}
       </Link>
     );
