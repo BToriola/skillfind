@@ -43,8 +43,15 @@ export const metadata: Metadata = {
   // renders as <meta name="google-site-verification" content="..." />.
   // Removing this after verification would un-verify the property, so it
   // stays here permanently, not just for the initial check.
+  //
+  // One token per Search Console property, each rendered as its own tag:
+  //   tqbQ… — https://skillfind.vercel.app/ (the original property)
+  //   uwvj… — https://www.skillfind.com.ng/
   verification: {
-    google: "tqbQfMBAtS66WfheLgDVjEttlkZioO8E_xFQMRimLMw",
+    google: [
+      "tqbQfMBAtS66WfheLgDVjEttlkZioO8E_xFQMRimLMw",
+      "uwvj_UyPNfKG4fGTZAGR8esQnBmlHJVaDb6-ZBo1YQU",
+    ],
   },
 };
 
